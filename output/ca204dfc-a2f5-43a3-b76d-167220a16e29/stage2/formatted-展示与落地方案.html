@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>AI 自动化 PCB 测试平台：初步展示与落地方案</title>
+<meta name="docx-page-size" content="A4">
+<style>
+:root {
+  /* Typography */
+  --ff-heading: "Microsoft YaHei", "微软雅黑", sans-serif;
+  --ff-body: "SimSun", "宋体", serif;
+  --fs-cover-title: 30pt;
+  --fs-cover-sub: 18pt;
+  --fs-h1: 17pt;
+  --fs-h2: 13.5pt;
+  --fs-body: 12pt;
+  --fs-table: 10.5pt;
+  --fs-small: 10.5pt;
+  --fs-toc-title: 16pt;
+  --fw-bold: 700;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --lh-table: 1.55;
+  /* Color */
+  --color-primary: #123C5E;
+  --color-secondary: #2C6E9B;
+  --color-accent: #B5611A;
+  --color-text: #1F2933;
+  --color-muted: #5A6572;
+  --color-border: #CDD6DF;
+  --color-bg: #F4F7FA;
+  --color-callout-bg: #FDF3E7;
+  --color-white: #FFFFFF;
+  --color-table-alt: #F7FAFC;
+  /* Spacing */
+  --spacing-paragraph: 0.55em;
+  --spacing-section: 1.5em;
+  --spacing-table-cell: 5px;
+  --spacing-cover-top: 5.2cm;
+  --margin-page-top: 2.5cm;
+  --margin-page-side: 2.4cm;
+  --page-content-width: 16.2cm;
+}
+
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto;
+  margin-right: auto;
+  font-family: var(--ff-body);
+  font-size: var(--fs-body);
+  color: var(--color-text);
+  line-height: var(--lh-body);
+}
+
+@page {
+  margin: var(--margin-page-top) var(--margin-page-side);
+  @bottom-center { content: counter(page); }
+}
+@page cover {
+  margin: var(--margin-page-top) var(--margin-page-side);
+  @bottom-center { content: none; }
+}
+section[role="cover"] { page: cover; }
+
+/* 封面 */
+p.cover-kicker {
+  margin-top: var(--spacing-cover-top);
+  margin-bottom: 0.9em;
+  font-family: var(--ff-heading);
+  font-size: var(--fs-small);
+  font-weight: var(--fw-bold);
+  color: var(--color-accent);
+  letter-spacing: 2px;
+  text-align: left;
+  text-indent: 0;
+  line-height: var(--lh-heading);
+}
+p.cover-title {
+  margin-top: 0;
+  margin-bottom: 0.25em;
+  font-family: var(--ff-heading);
+  font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold);
+  color: var(--color-primary);
+  text-align: left;
+  text-indent: 0;
+  line-height: 1.3;
+}
+p.cover-subtitle {
+  margin-top: 0;
+  margin-bottom: 1.2em;
+  font-family: var(--ff-heading);
+  font-size: var(--fs-cover-sub);
+  font-weight: var(--fw-bold);
+  color: var(--color-secondary);
+  text-align: left;
+  text-indent: 0;
+  line-height: var(--lh-heading);
+}
+p.cover-tagline {
+  margin-top: 0;
+  margin-bottom: 3.4em;
+  font-family: var(--ff-body);
+  font-size: var(--fs-body);
+  color: var(--color-muted);
+  text-align: left;
+  text-indent: 0;
+  line-height: var(--lh-body);
+  max-width: 13.5cm;
+}
+table.cover-meta {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 1em;
+}
+table.cover-meta td {
+  border: none;
+  padding: 5px 0;
+  font-size: var(--fs-table);
+  text-align: left;
+  text-indent: 0;
+  vertical-align: top;
+}
+td.cm-label {
+  width: 22%;
+  font-family: var(--ff-heading);
+  font-weight: var(--fw-bold);
+  color: var(--color-muted);
+}
+td.cm-value {
+  width: 78%;
+  font-family: var(--ff-body);
+  color: var(--color-text);
+}
+
+/* 目录 */
+nav.doc-toc { margin-top: 0.4cm; }
+p.toc-title {
+  margin-top: 0;
+  margin-bottom: 0.9em;
+  font-family: var(--ff-heading);
+  font-size: var(--fs-toc-title);
+  font-weight: var(--fw-bold);
+  color: var(--color-primary);
+  text-align: left;
+  text-indent: 0;
+  line-height: var(--lh-heading);
+}
+.toc-list, .toc-list ol {
+  list-style: none;
+}
+.toc-list {
+  margin: 0;
+  padding: 0;
+}
+.toc-list ol {
+  margin: 0 0 0.3em 0;
+  padding-left: 1.4em;
+}
+.toc-list li {
+  font-family: var(--ff-heading);
+  font-size: var(--fs-table);
+  line-height: 1.95;
+  color: var(--color-text);
+  text-align: left;
+}
+.toc-list > li {
+  font-weight: var(--fw-bold);
+  color: var(--color-primary);
+  margin-top: 0.35em;
+}
+.toc-list ol li {
+  font-weight: 400;
+  color: var(--color-text);
+  line-height: 1.85;
+}
+.toc-list a {
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+/* 正文标题 */
+h1 {
+  margin-top: var(--spacing-section);
+  margin-bottom: 0.3em;
+  font-family: var(--ff-heading);
+  font-size: var(--fs-h1);
+  font-weight: var(--fw-bold);
+  color: var(--color-primary);
+  text-align: left;
+  text-indent: 0;
+  line-height: var(--lh-heading);
+}
+h2 {
+  margin-top: 1.05em;
+  margin-bottom: 0.35em;
+  font-family: var(--ff-heading);
+  font-size: var(--fs-h2);
+  font-weight: var(--fw-bold);
+  color: var(--color-secondary);
+  text-align: left;
+  text-indent: 0;
+  line-height: var(--lh-heading);
+}
+
+/* 正文段落 */
+p {
+  margin-top: 0;
+  margin-bottom: var(--spacing-paragraph);
+  font-family: var(--ff-body);
+  font-size: var(--fs-body);
+  color: var(--color-text);
+  text-align: left;
+  text-indent: 2em;
+  line-height: var(--lh-body);
+}
+strong {
+  font-family: var(--ff-heading);
+  font-weight: var(--fw-bold);
+  color: var(--color-primary);
+}
+
+/* 强调块：仅用于必须警示的边界与待定口径 */
+p.callout {
+  margin-top: 0.5em;
+  margin-bottom: 0.75em;
+  border-left: 3px solid var(--color-accent);
+  background: var(--color-callout-bg);
+  padding: 8px 12px;
+  font-family: var(--ff-body);
+  font-size: var(--fs-body);
+  color: var(--color-text);
+  text-align: left;
+  text-indent: 0;
+  line-height: var(--lh-body);
+}
+
+/* 摘要卡 */
+table.summary-card {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 0.35em;
+  margin-bottom: 0.9em;
+}
+table.summary-card td {
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  padding: 10px 14px;
+}
+p.sum-item {
+  margin-top: 0;
+  margin-bottom: 0.45em;
+  font-family: var(--ff-body);
+  font-size: var(--fs-body);
+  color: var(--color-text);
+  text-align: left;
+  text-indent: 0;
+  line-height: var(--lh-body);
+}
+
+/* 表格 */
+table.tbl {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 0.35em;
+  margin-bottom: 0.9em;
+}
+table.tbl th {
+  background: var(--color-primary);
+  color: var(--color-white);
+  font-family: var(--ff-heading);
+  font-size: var(--fs-table);
+  font-weight: var(--fw-bold);
+  text-align: left;
+  text-indent: 0;
+  padding: var(--spacing-table-cell) 8px;
+  border: 1px solid var(--color-primary);
+  line-height: var(--lh-table);
+  vertical-align: middle;
+}
+table.tbl td {
+  font-family: var(--ff-body);
+  font-size: var(--fs-table);
+  color: var(--color-text);
+  text-align: left;
+  text-indent: 0;
+  padding: var(--spacing-table-cell) 8px;
+  border: 1px solid var(--color-border);
+  line-height: var(--lh-table);
+  vertical-align: top;
+}
+</style>
+</head>
+<body>
+
+<section role="cover">
+  <p class="cover-kicker">项目方案 · 内部讨论稿</p>
+  <p class="cover-title">AI 自动化 PCB 测试平台</p>
+  <p class="cover-subtitle">初步展示与落地方案</p>
+  <p class="cover-tagline">用视觉语言模型、机械臂、摄像头与示波器，辅助规划并执行电子电路的功能测试。</p>
+  <table class="cover-meta">
+    <tbody>
+      <tr><td class="cm-label">方案依据</td><td class="cm-value">项目 README（项目处于概念设计阶段，尚无可运行软件版本）</td></tr>
+      <tr><td class="cm-label">方案范围</td><td class="cm-value">项目梳理、演示方案、最小可行技术方案、风险与待确认事项</td></tr>
+      <tr><td class="cm-label">方案性质</td><td class="cm-value">初步展示与落地讨论稿，不构成已实现功能的承诺</td></tr>
+      <tr><td class="cm-label">日期</td><td class="cm-value">2026 年 12 月 25 日</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+  <p class="toc-title">目录</p>
+  <ol class="toc-list">
+    <li><a href="#s0">摘要</a></li>
+    <li><a href="#s1">一、项目梳理</a>
+      <ol>
+        <li><a href="#s1-1">（一）项目定位与当前状态</a></li>
+        <li><a href="#s1-2">（二）核心功能</a></li>
+        <li><a href="#s1-3">（三）工作闭环</a></li>
+        <li><a href="#s1-4">（四）主要亮点</a></li>
+        <li><a href="#s1-5">（五）适用场景与首个原型硬件</a></li>
+      </ol>
+    </li>
+    <li><a href="#s2">二、演示方案</a>
+      <ol>
+        <li><a href="#s2-1">（一）推荐形式与展示目标</a></li>
+        <li><a href="#s2-2">（二）演示内容大纲</a></li>
+        <li><a href="#s2-3">（三）重点呈现的功能与成果</a></li>
+        <li><a href="#s2-4">（四）备选与补充形式</a></li>
+      </ol>
+    </li>
+    <li><a href="#s3">三、最小可行技术方案</a>
+      <ol>
+        <li><a href="#s3-1">（一）MVP 范围</a></li>
+        <li><a href="#s3-2">（二）核心模块划分</a></li>
+        <li><a href="#s3-3">（三）关键数据与接口依赖</a></li>
+        <li><a href="#s3-4">（四）优先级安排</a></li>
+        <li><a href="#s3-5">（五）初步验收要点</a></li>
+      </ol>
+    </li>
+    <li><a href="#s4">四、风险、假设与待确认事项</a>
+      <ol>
+        <li><a href="#s4-1">（一）主要风险</a></li>
+        <li><a href="#s4-2">（二）本方案的假设</a></li>
+        <li><a href="#s4-3">（三）需补充确认的信息</a></li>
+      </ol>
+    </li>
+  </ol>
+</nav>
+</section>
+
+<section role="body" data-page-restart="1">
+
+<h1 id="s0">摘要</h1>
+
+<div class="executive-summary">
+<table class="summary-card">
+  <tbody>
+    <tr>
+      <td>
+        <p class="sum-item"><strong>项目定位。</strong>用视觉语言模型、机械臂、摄像头与示波器，辅助规划并执行电子电路的功能测试；当前处于概念设计阶段，尚无可运行的软件版本。</p>
+        <p class="sum-item"><strong>核心闭环。</strong>视觉定位与测试目标共同生成计划，工程师审核后由执行器调度机械臂和示波器采集，对照阈值记录并导出报告，测量数据回流用于后续建议。</p>
+        <p class="sum-item"><strong>关键边界。</strong>上电、接触测点或超出已批准范围的操作须工程师确认；设备驱动只接受执行器确认过的动作；定位不确定、仪器报错或超限时暂停并保留记录。</p>
+        <p class="sum-item"><strong>展示建议。</strong>以 12 页、约 15 分钟的 PPT 为主，定位为“方案演示加阶段成果演示”；阶段 3、4 的能力不在首版承诺，阶段 1、2 产出后再补充实拍与对比数据。</p>
+        <p class="sum-item"><strong>落地建议。</strong>首版限定一块资料完整的低压开发板、固定夹具、单机械臂、摄像头和一台示波器；按四阶段路线推进，安全设施前置，以 5 项 MVP 目标验收；合格阈值、设备选型等待确认。</p>
+      </td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h1 id="s1">一、项目梳理</h1>
+
+<p>本方案依据项目 README 整理，不引入 README 未说明的功能。README 明确项目处于概念设计阶段，描述的是拟议方案，尚无可运行的软件版本。因此下文把“README 已写明的设计”与“需后续确认的事项”分开陈述，演示与技术方案均按这一口径展开。</p>
+
+<h2 id="s1-1">（一）项目定位与当前状态</h2>
+
+<p>README 将项目定位为“AI 自动化 PCB 测试平台”：用视觉语言模型（VLM）、机械臂、摄像头和示波器，辅助规划并执行电子电路的功能测试。路径是先在受控的低压电路板上验证自动测量流程，再逐步扩展到多机械臂和更复杂的板卡。</p>
+
+<p>它针对的是硬件研发中的现实问题：样板经常改版，工程师需要查找测点、移动探针、设置仪器、记录波形，并根据结果决定下一步测什么。项目的做法是把这些重复操作整理成可复现的测试任务，让工程师审核计划、处理异常和判断结果。</p>
+
+<p>需要说明三点现状：软件模块的目录和接口仍待实现；首个原型限定为一块资料完整的低压开发板、固定夹具、单机械臂、摄像头和一台示波器；公开讨论中提出的约 10 万元多臂平台只是设想，仅供方案讨论，实际成本取决于机械臂精度、仪器规格、夹具和集成工作量。</p>
+
+<h2 id="s1-2">（二）核心功能</h2>
+
+<table class="tbl">
+  <thead>
+    <tr><th style="width:16%">核心能力</th><th style="width:44%">README 定义</th><th style="width:40%">在流程中的作用</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>视觉定位</td><td>结合摄像头画面和经确认的测点资料，识别板卡位置与可用测点</td><td>确认板卡姿态及测点位置，为测试规划提供输入</td></tr>
+    <tr><td>测试规划</td><td>根据测试目标生成测量步骤、仪器配置和预期结果，供工程师审核</td><td>把测试目标转成可审核的结构化计划</td></tr>
+    <tr><td>机械臂操作</td><td>在限定工作区域内移动探针；多臂协作作为后续扩展</td><td>首原型用一台机械臂验证定位与接触</td></tr>
+    <tr><td>仪器采集</td><td>配置示波器并保存波形、测量值和采集时间</td><td>取得测量数据，对照阈值记录结果</td></tr>
+    <tr><td>结果追溯</td><td>记录计划、执行步骤、测量数据和异常，生成测试报告</td><td>支撑复核、追溯与重复测量对比</td></tr>
+  </tbody>
+</table>
+
+<h2 id="s1-3">（三）工作闭环</h2>
+
+<p>系统按六个步骤运转：固定板卡，导入板卡资料、测点坐标和允许的测试范围；采集画面，确认板卡姿态及测点位置；根据测试目标生成计划，例如检查指定低压电源轨的稳态电压；审核计划后由执行器定位探针并采集数据；对照预设阈值记录结果；导出包含步骤、波形和结论的报告。</p>
+
+<p>架构上，工程师与测试目标、摄像头画面共同输入 VLM Agent 生成测试计划；计划经“计划审核与执行约束”交给测试执行器，由执行器调度机械臂与探针、示波器与测量仪器；示波器从被测 PCB 取得信号；测量数据与报告既对外输出，也回流 VLM Agent 用于提出后续测量建议。</p>
+
+<h2 id="s1-4">（四）主要亮点</h2>
+
+<p>README 体现的亮点集中在人机权限边界与可追溯两点，可归纳为四条。</p>
+
+<p><strong>人在回路，边界清晰。</strong>VLM Agent 只提出计划和后续测量建议；执行器负责检查动作范围、调用设备并记录结果；涉及上电、接触测点或超出已批准范围的操作，需由工程师确认；设备驱动只接受执行器确认过的动作。</p>
+
+<p><strong>异常即暂停。</strong>定位不确定、仪器报错或超限时，执行暂停并提示人工处理，已发生的执行记录保留。</p>
+
+<p><strong>结果可复现、可量化。</strong>同一任务可以重复测量，与人工测量结果比较，统计成功率、耗时和测量偏差。</p>
+
+<p><strong>路线受控渐进。</strong>首版从断电定位和低压测量起步，设置运动限位、急停和人工接管；单臂验证后再进入多探针、多机械臂协作和不同板卡的适配成本评估。</p>
+
+<h2 id="s1-5">（五）适用场景与首个原型硬件</h2>
+
+<p>README 列出的适用场景有三类：研发样板的功能验证；小批量板卡测试；同一板卡不同版本的回归测量。</p>
+
+<table class="tbl">
+  <thead>
+    <tr><th style="width:20%">组件</th><th style="width:38%">用途</th><th style="width:42%">首个原型</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>机械臂与探针</td><td>移动并接触指定测点</td><td>先用一台机械臂验证定位与接触</td></tr>
+    <tr><td>摄像头</td><td>观察板卡和探针位置</td><td>固定俯视相机，可按需增加侧视相机</td></tr>
+    <tr><td>示波器</td><td>采集波形和测量值</td><td>支持远程控制和数据导出</td></tr>
+    <tr><td>板卡夹具</td><td>固定 PCB，保持坐标稳定</td><td>使用固定夹具和定位标记</td></tr>
+    <tr><td>电源与执行计算机</td><td>提供受控供电并运行测试程序</td><td>使用限流电源和本地计算机</td></tr>
+  </tbody>
+</table>
+
+<h1 id="s2">二、演示方案</h1>
+
+<p>当前没有可运行的软件版本，首次演示不宜做成“系统功能演示”，建议定位为“方案演示加阶段成果演示”：前者讲清问题、闭环和边界；后者只在阶段 1、阶段 2 取得实际数据或实拍后补充，不把未实现的能力说成已完成。</p>
+
+<h2 id="s2-1">（一）推荐形式与展示目标</h2>
+
+<p>推荐以 PPT 为主：12 页、约 15 分钟，另留 5 分钟问答。方案处于概念设计阶段，PPT 便于讲清架构、流程和人工确认边界，也便于按评审意见当场调整。短视频（2 至 3 分钟）建议作为补充素材或异步传阅材料，不作为首场唯一形式。</p>
+
+<p>展示目标有四项：讲清问题与定位，即样板改版下的重复测量如何变成可复现的测试任务；讲清闭环与人工边界，即谁生成计划、谁审核、哪些动作必须人工确认、异常如何暂停；讲清落地路径与验收口径，即首版只做一块低压开发板、单臂、一台示波器，以 5 项 MVP 目标验收；收集反馈与资源，包括测点定位、仪器选型、夹具设计、验证数据以及可供验证的板卡资料。</p>
+
+<h2 id="s2-2">（二）演示内容大纲</h2>
+
+<table class="tbl">
+  <thead>
+    <tr><th style="width:7%">页</th><th style="width:16%">内容</th><th style="width:64%">要点</th><th style="width:13%">时长（分钟）</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1</td><td>封面</td><td>项目名、一句话定位、“概念设计阶段”声明</td><td>0.5</td></tr>
+    <tr><td>2</td><td>问题与定位</td><td>样板改版带来的重复操作；把这些操作做成可复现的测试任务；当前无可运行软件版本</td><td>1.5</td></tr>
+    <tr><td>3</td><td>适用场景与边界</td><td>研发样板功能验证、小批量板卡测试、同板卡不同版本回归测量；首版只针对资料完整的低压开发板</td><td>1</td></tr>
+    <tr><td>4</td><td>系统架构</td><td>工程师与测试目标、摄像头输入 VLM 生成计划，经审核与执行约束交执行器，再调度机械臂与示波器、采集被测板信号，数据与报告回流 VLM</td><td>1.5</td></tr>
+    <tr><td>5</td><td>测试流程</td><td>六步流程；以“检查指定低压电源轨的稳态电压”为例走一遍</td><td>1.5</td></tr>
+    <tr><td>6</td><td>核心能力</td><td>视觉定位、测试规划、机械臂操作、仪器采集、结果追溯</td><td>1.5</td></tr>
+    <tr><td>7</td><td>亮点与安全边界</td><td>上电、接触测点、超出已批准范围须工程师确认；设备驱动只接受执行器确认过的动作；异常暂停；可复现统计</td><td>1.5</td></tr>
+    <tr><td>8</td><td>首个原型配置</td><td>固定夹具与定位标记、固定俯视相机、单机械臂、可远程控制与导出的示波器、限流电源、本地计算机</td><td>1</td></tr>
+    <tr><td>9</td><td>MVP 验证目标</td><td>5 条验证目标；合格阈值待按板卡、探针和仪器精度制定</td><td>2</td></tr>
+    <tr><td>10</td><td>开发路线</td><td>阶段 1 人工基准、阶段 2 单臂自动测量、阶段 3 后续建议与报告、阶段 4 多探针多臂</td><td>1</td></tr>
+    <tr><td>11</td><td>风险与待确认</td><td>方案未实装、定位与接触风险、设备选型、阈值缺失、成本口径</td><td>1.5</td></tr>
+    <tr><td>12</td><td>参与方式与下一步</td><td>GitHub Issues 的讨论方向；提交板卡资料须有分享权限；下一步动作</td><td>1</td></tr>
+  </tbody>
+</table>
+
+<p>合计约 15 分钟。若需压缩到 10 分钟，可合并第 3 页与第 8 页，并把第 10 页并入第 9 页。</p>
+
+<h2 id="s2-3">（三）重点呈现的功能与成果</h2>
+
+<p>演示的重点不是罗列功能，而是三件事：人工确认边界、暂停与记录、可量化的重复测量。</p>
+
+<p><strong>必须讲清的功能。</strong>人工确认边界，即上电、接触测点、超出已批准范围三类操作必须工程师确认，设备驱动只接受执行器确认过的动作；暂停与记录，即定位不确定、仪器报错、超限三类触发条件，暂停后提示人工并保留执行记录；闭环与追溯，即计划、执行、测量数据、报告、后续建议的流转，报告包含步骤、波形和结论；可量化，即同一任务重复测量的成功率、耗时和测量偏差，并与人工基准对照。</p>
+
+<p><strong>可呈现的阶段成果。</strong>阶段 1 可呈现固定测点的人工测量基准，包括波形、测量值和采集时间；阶段 2 可呈现一次完整的单臂自动测量实录，从断电定位并识别事先标注的测点、计划生成与人工审核、单点低压测量、波形保存，到阈值对照与报告导出；此外应准备一次异常实录（定位失败或测量超限时的暂停提示与执行记录）和一张自动测量与人工测量的对比表。</p>
+
+<p class="callout">需要提醒的是：多探针与多机械臂协作属于阶段 4，由测量结果自动建议后续步骤属于阶段 3，均不在首版演示中承诺；上电、接触测点和超出范围的操作在演示中应明确标注“需工程师确认”。</p>
+
+<h2 id="s2-4">（四）备选与补充形式</h2>
+
+<p>短视频（2 至 3 分钟）适合异步传阅或作为开场，建议结构为：30 秒问题与定位、60 秒架构与六步流程、60 秒阶段 1 与阶段 2 的实拍（固定工位、相机画面、探针定位、示波器波形、报告）、30 秒指标与参与方式。实拍需在阶段 1、阶段 2 产出后录制，此前可用流程图和示意图代替。</p>
+
+<p>实物或工位展示：若已具备固定夹具与定位标记，可在现场展示板卡固定方式和相机视野；没有实物时不勉强。</p>
+
+<h1 id="s3">三、最小可行技术方案</h1>
+
+<p>README 明确软件“计划采用以下模块，具体目录和接口仍待实现”。以下范围、模块职责和数据流均按 README 归纳，接口的细化字段属于建议，需在开发前确认。</p>
+
+<h2 id="s3-1">（一）MVP 范围</h2>
+
+<p>首版聚焦一块资料完整的低压开发板，使用固定夹具、单机械臂、摄像头和一台示波器，先达到 5 项验证目标，再考虑增加机械臂数量。</p>
+
+<table class="tbl">
+  <thead>
+    <tr><th style="width:13%">方面</th><th style="width:43%">首版范围</th><th style="width:44%">暂不纳入</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>板卡</td><td>一块资料完整的低压开发板</td><td>不同板卡的适配与适配成本评估（阶段 4）</td></tr>
+    <tr><td>机械臂</td><td>单台机械臂，在限定工作区域内移动探针</td><td>多探针、多机械臂协作（阶段 4）</td></tr>
+    <tr><td>视觉</td><td>固定俯视相机；识别姿态并定位事先标注的测点</td><td>侧视相机（README 列为按需增加）</td></tr>
+    <tr><td>仪器</td><td>一台支持远程控制与数据导出的示波器；限流电源</td><td>其他测量仪器（README 未列入首个原型）</td></tr>
+    <tr><td>测试</td><td>断电定位与低压测量；对照预设阈值记录</td><td>上电、接触测点和超范围操作须工程师确认，不自动放行</td></tr>
+    <tr><td>计划</td><td>生成、审核并执行指定测点的计划</td><td>根据测量结果建议后续步骤（阶段 3）</td></tr>
+    <tr><td>异常</td><td>定位不确定、仪器报错、超限时暂停并保留记录</td><td>自动恢复（README 要求暂停并提示人工处理）</td></tr>
+    <tr><td>输出</td><td>波形、测量值、采集时间、执行步骤、异常与测试报告</td><td>无</td></tr>
+  </tbody>
+</table>
+
+<h2 id="s3-2">（二）核心模块划分</h2>
+
+<table class="tbl">
+  <thead>
+    <tr><th style="width:15%">模块</th><th style="width:28%">README 职责</th><th style="width:57%">MVP 最小职责（建议）</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>planner</td><td>生成和更新结构化测试计划</td><td>依据测试目标和视觉定位结果，生成含测量步骤、仪器配置、预期结果的计划；按工程师审核意见更新；读取测量结果用于阶段 3 的后续建议</td></tr>
+    <tr><td>vision</td><td>板卡定位、测点匹配与置信度检查</td><td>从相机画面识别板卡姿态，与经确认的测点资料匹配，输出测点位置和置信度；置信度不足时交给 executor 暂停</td></tr>
+    <tr><td>executor</td><td>审核执行条件、调度设备并处理暂停</td><td>校验计划的人工批准状态，检查动作是否在允许的测试范围与工作区域内，调度 devices，记录执行步骤；触发暂停并转人工</td></tr>
+    <tr><td>devices</td><td>封装机械臂、相机和仪器接口</td><td>统一封装机械臂、相机和示波器；只接受执行器确认过的动作；执行运动限位，配合急停与人工接管</td></tr>
+    <tr><td>reports</td><td>保存波形、日志和测试结果</td><td>保存波形、测量值、采集时间、执行记录与异常，生成并导出测试报告，向 planner 提供数据</td></tr>
+  </tbody>
+</table>
+
+<h2 id="s3-3">（三）关键数据与接口依赖</h2>
+
+<p>README 要求测试任务应包含板卡版本、测点标识、测量类型、预期范围和人工批准状态。围绕这个任务对象，全流程至少需要以下数据。</p>
+
+<table class="tbl">
+  <thead>
+    <tr><th style="width:15%">数据对象</th><th style="width:45%">关键字段</th><th style="width:40%">产生与使用</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>测试任务</td><td>板卡版本、测点标识、测量类型、预期范围、人工批准状态</td><td>工程师定义，planner 与 executor 使用</td></tr>
+    <tr><td>板卡资料</td><td>板卡资料、测点坐标、允许的测试范围</td><td>工程师导入，vision 与 executor 使用</td></tr>
+    <tr><td>视觉结果</td><td>板卡姿态、测点匹配、置信度</td><td>vision 输出给 planner 与 executor</td></tr>
+    <tr><td>测试计划</td><td>测量步骤、仪器配置、预期结果</td><td>planner 生成，审核后交 executor</td></tr>
+    <tr><td>执行记录</td><td>执行步骤、暂停事件、异常</td><td>executor 记录，交 reports 保存</td></tr>
+    <tr><td>测量数据</td><td>波形、测量值、采集时间、阈值对照结果</td><td>示波器采集，经 executor 交 reports</td></tr>
+    <tr><td>测试报告</td><td>步骤、波形、结论、异常</td><td>reports 生成并导出给工程师</td></tr>
+  </tbody>
+</table>
+
+<table class="tbl">
+  <thead>
+    <tr><th style="width:20%">接口链路</th><th style="width:45%">传递内容与约束</th><th style="width:35%">README 依据</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>摄像头到 vision</td><td>采集画面；首版固定俯视安装</td><td>视觉定位、流程第 2 步</td></tr>
+    <tr><td>vision 到 planner</td><td>板卡姿态、可用测点及位置</td><td>视觉定位与测试规划</td></tr>
+    <tr><td>工程师到 planner、executor</td><td>测试目标、计划审核结果、人工批准状态</td><td>计划审核与执行约束</td></tr>
+    <tr><td>planner 到 executor</td><td>结构化测试计划，含测量步骤、仪器配置、预期结果</td><td>测试任务字段要求</td></tr>
+    <tr><td>executor 到 devices</td><td>仅下发执行器确认过的动作；受工作区域与运动限位约束</td><td>设备驱动只接受执行器确认过的动作</td></tr>
+    <tr><td>devices 到示波器</td><td>远程配置仪器，读取波形与测量值，记录采集时间</td><td>示波器支持远程控制和数据导出</td></tr>
+    <tr><td>executor 到 reports</td><td>波形、日志、执行步骤、暂停与异常</td><td>结果追溯</td></tr>
+    <tr><td>reports 到 planner</td><td>测量数据与报告，用于提出后续测量建议</td><td>系统架构中的回流；阶段 3</td></tr>
+  </tbody>
+</table>
+
+<h2 id="s3-4">（四）优先级安排</h2>
+
+<p>优先级按 README 的四阶段路线排列，阶段之间不跳步；安全设施作为前置条件，在任何自动运动和接触测点之前到位。</p>
+
+<table class="tbl">
+  <thead>
+    <tr><th style="width:14%">优先级</th><th style="width:38%">内容</th><th style="width:26%">涉及模块</th><th style="width:22%">阶段产出</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>前置</td><td>运动限位、急停、人工接管；断电定位、低压测量</td><td>executor、devices</td><td>安全操作方式可用</td></tr>
+    <tr><td>P0（阶段 1）</td><td>固定测点与仪器采集，建立人工测量基准</td><td>devices（相机、示波器）、reports</td><td>人工测量的波形、测量值与采集时间</td></tr>
+    <tr><td>P1（阶段 2）</td><td>接入视觉定位和计划审核，实现单臂自动测量</td><td>vision、planner、executor、devices（机械臂）</td><td>单臂闭环：定位、计划、审核、测量、数据</td></tr>
+    <tr><td>P2（阶段 3）</td><td>根据测量结果建议后续步骤，完善异常处理与报告</td><td>planner、executor、reports</td><td>后续测量建议、完整报告、异常处理</td></tr>
+    <tr><td>P3（阶段 4）</td><td>多探针、多机械臂协作，评估不同板卡适配成本</td><td>README 未拆分模块，属后续扩展</td><td>多臂协作与适配成本评估</td></tr>
+  </tbody>
+</table>
+
+<h2 id="s3-5">（五）初步验收要点</h2>
+
+<p>以下 5 条来自 README 的 MVP 验证目标，作为阶段 2 结束时的初步验收清单，每条附建议的验证证据。</p>
+
+<table class="tbl">
+  <thead>
+    <tr><th style="width:7%">序号</th><th style="width:43%">验收项（README）</th><th style="width:50%">建议验证证据</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1</td><td>能识别板卡姿态并定位事先标注的测点</td><td>姿态与测点定位结果截图、置信度日志</td></tr>
+    <tr><td>2</td><td>能生成、审核并执行指定测点的测量计划</td><td>计划内容、人工批准状态、执行步骤记录</td></tr>
+    <tr><td>3</td><td>能保存波形和测量值，并与人工测量结果比较</td><td>波形文件、测量值、采集时间及自动与人工对比表</td></tr>
+    <tr><td>4</td><td>定位失败或测量超限时能暂停，保留执行记录</td><td>暂停提示截图、异常记录与执行记录</td></tr>
+    <tr><td>5</td><td>能对同一任务重复测量，统计成功率、耗时和测量偏差</td><td>重复测量统计表</td></tr>
+  </tbody>
+</table>
+
+<p class="callout">验收前还需确认两点：具体合格阈值（成功率、耗时、偏差各为多少算通过）README 未给出，需根据板卡、探针和仪器精度制定；运动限位、急停和人工接管方式已设置，且测量从断电定位和低压测量开始。</p>
+
+<h1 id="s4">四、风险、假设与待确认事项</h1>
+
+<h2 id="s4-1">（一）主要风险</h2>
+
+<table class="tbl">
+  <thead>
+    <tr><th style="width:15%">风险</th><th style="width:40%">说明</th><th style="width:45%">README 中对应的约束或措施</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>尚未实装</td><td>当前无运行软件，模块目录与接口待实现，进度与工作量不确定</td><td>README 明示为拟议方案；演示不把设想说成已完成</td></tr>
+    <tr><td>定位不确定</td><td>定位不确定时继续测量会得到不可靠的数据</td><td>结合经确认的测点资料与置信度检查；不确定即暂停并提示人工</td></tr>
+    <tr><td>运动与接触</td><td>探针移动和接触测点的过程可能偏离预期</td><td>限定工作区域、运动限位、急停、人工接管；先用一台机械臂验证定位与接触</td></tr>
+    <tr><td>上电与超范围操作</td><td>上电、接触测点、超出已批准范围的操作风险较高</td><td>由工程师确认；设备驱动只接受执行器确认过的动作；首版断电定位、低压测量、限流电源</td></tr>
+    <tr><td>设备依赖</td><td>示波器需支持远程控制与数据导出；机械臂精度影响方案可行性</td><td>型号待选型；实际成本取决于机械臂精度、仪器规格、夹具和集成工作量</td></tr>
+    <tr><td>计划质量</td><td>VLM 生成的计划和后续建议需人工把关</td><td>计划审核与执行约束，工程师审核后执行</td></tr>
+    <tr><td>成本与资料</td><td>约 10 万元仅为多臂设想，不能作为报价；板卡资料需有分享权限</td><td>成本按选型测算；提交板卡资料时确保拥有分享权限</td></tr>
+  </tbody>
+</table>
+
+<h2 id="s4-2">（二）本方案的假设</h2>
+
+<table class="tbl">
+  <thead>
+    <tr><th style="width:8%">编号</th><th style="width:46%">假设</th><th style="width:46%">依据与说明</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>A1</td><td>演示受众为内部评审或潜在合作工程师，主汇报 15 分钟加问答 5 分钟</td><td>README 面向初步展示与 GitHub Issues 讨论；受众与时长需确认</td></tr>
+    <tr><td>A2</td><td>首次正式演示安排在阶段 1 完成之后，此时已有可对比的人工测量基准</td><td>演示需要有可核验的阶段成果；若提前，仅展示方案与流程示意</td></tr>
+    <tr><td>A3</td><td>首版相机为固定俯视，侧视相机与多机械臂不纳入 MVP</td><td>README 首个原型与 MVP 验证</td></tr>
+    <tr><td>A4</td><td>由测量结果建议后续步骤（阶段 3）与多臂协作（阶段 4）不在首版实现</td><td>README 开发路线</td></tr>
+    <tr><td>A5</td><td>planner 的“更新计划”在 MVP 中指按工程师审核意见更新</td><td>README 未区分审核更新与数据驱动更新，需确认</td></tr>
+    <tr><td>A6</td><td>本方案不给出预算数字</td><td>README 的约 10 万元仅作多臂平台讨论</td></tr>
+    <tr><td>A7</td><td>模块间数据字段按 README 原文整理，细化字段与格式属实现时建议</td><td>README 称具体目录和接口仍待实现</td></tr>
+  </tbody>
+</table>
+
+<h2 id="s4-3">（三）需补充确认的信息</h2>
+
+<table class="tbl">
+  <thead>
+    <tr><th style="width:7%">序号</th><th style="width:49%">待确认事项</th><th style="width:44%">影响</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1</td><td>演示的受众、场合、时长，是否需要现场实物或录屏</td><td>决定 PPT 页数、时长与素材准备</td></tr>
+    <tr><td>2</td><td>目标板卡型号、资料完整度、测点数量，是否已有夹具和定位标记</td><td>决定首版板卡与测点资料格式</td></tr>
+    <tr><td>3</td><td>机械臂、相机、示波器型号，以及远程控制、数据导出和急停接口</td><td>决定 devices 的封装方式与采购周期</td></tr>
+    <tr><td>4</td><td>板卡、探针与仪器的精度，以及成功率、耗时、偏差的合格阈值</td><td>决定验收能否判定</td></tr>
+    <tr><td>5</td><td>预算范围、团队分工与时间节点</td><td>决定阶段 1、2 的推进节奏</td></tr>
+    <tr><td>6</td><td>报告模板与数据保存要求（波形、日志、测量值保存在哪里、保存多久）</td><td>决定 reports 的输出格式</td></tr>
+    <tr><td>7</td><td>急停与人工接管的具体操作方式和责任人</td><td>决定安全前置条件是否满足</td></tr>
+  </tbody>
+</table>
+
+<p>以上内容均以 README 为唯一依据；标注为假设或待确认的事项，需要在方案评审时逐项落实后再进入实现。</p>
+
+</section>
+
+</body>
+</html>

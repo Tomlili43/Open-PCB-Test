@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 自动化 PCB 测试平台 · 概念演示</title>
+<style>
+:root{
+  --bg:#070D18; --panel:#0D1626; --panel2:#0A1424; --line:#1B2A42; --line2:#243654;
+  --text:#E7EEF7; --muted:#8EA2BC; --cyan:#38BDF8; --green:#34D399; --amber:#FBBF24; --red:#F87171;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --sans: system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; color:var(--text); font-family:var(--sans); font-size:14px; line-height:1.5;
+  background:radial-gradient(1100px 520px at 18% -12%, #10253D 0%, rgba(16,37,61,0) 62%),
+             radial-gradient(900px 480px at 100% 0%, #0E2236 0%, rgba(14,34,54,0) 55%), var(--bg);
+  min-height:100vh;
+}
+
+/* ---------- 顶栏 ---------- */
+.topbar{display:flex; justify-content:space-between; align-items:center; gap:16px; padding:13px 22px; border-bottom:1px solid var(--line); flex-wrap:wrap}
+.brand{display:flex; gap:12px; align-items:center; min-width:0}
+.logo{width:40px; height:40px; border-radius:11px; flex:none; display:grid; place-items:center; font-weight:800; font-size:11px; letter-spacing:.5px; color:#03121F;
+  background:linear-gradient(135deg,#38BDF8 0%,#0F9B8E 100%); box-shadow:0 6px 18px rgba(14,165,233,.25)}
+h1{font-size:17px; margin:0; font-weight:700; letter-spacing:.2px; display:flex; align-items:center; flex-wrap:wrap; gap:6px}
+.tag-sim{font-size:11px; font-weight:600; color:#FDE68A; background:rgba(251,191,36,.10); border:1px solid rgba(251,191,36,.35); padding:1px 8px; border-radius:999px}
+.sub{margin:2px 0 0; font-size:12px; color:var(--muted)}
+.controls{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+.seg{display:flex; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:3px}
+.seg-btn{background:transparent; border:0; color:var(--muted); padding:6px 12px; border-radius:7px; font-size:13px; cursor:pointer; font-family:inherit; white-space:nowrap; transition:all .18s}
+.seg-btn:hover{color:var(--text)}
+.seg-btn.active{background:#16304C; color:#E7F5FF; box-shadow:inset 0 0 0 1px #2B5178}
+.seg-btn:disabled{opacity:.5; cursor:not-allowed}
+.btn{border:0; border-radius:10px; padding:9px 16px; font-size:13.5px; font-weight:600; font-family:inherit; cursor:pointer; transition:transform .12s, filter .18s, opacity .18s; white-space:nowrap}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.45; cursor:not-allowed}
+.btn.primary{background:linear-gradient(180deg,#38BDF8,#0EA5E9); color:#04131F; font-weight:700; box-shadow:0 6px 18px rgba(14,165,233,.28)}
+.btn.primary:hover:not(:disabled){filter:brightness(1.07)}
+.btn.ghost{background:transparent; border:1px solid var(--line2); color:var(--text)}
+.btn.ghost:hover:not(:disabled){background:#12213A}
+.btn.go{background:linear-gradient(180deg,#34D399,#10B981); color:#02241A; font-weight:700}
+.btn.warn{background:linear-gradient(180deg,#FBBF24,#F59E0B); color:#2A1A02; font-weight:700}
+.btn.sm{padding:6px 11px; font-size:12.5px; border-radius:8px}
+
+/* ---------- 状态条 ---------- */
+.statusbar{padding:12px 22px 0; display:flex; flex-direction:column; gap:10px}
+.headline{font-size:15px; font-weight:600; min-height:24px; color:#E7EEF7; transition:color .2s}
+.headline.tone-ok{color:#86EFAC}
+.headline.tone-warn{color:#FCD34D}
+.headline.tone-err{color:#FCA5A5}
+.headline.tone-cyan{color:#BAE6FD}
+.steps{list-style:none; display:flex; gap:6px; margin:0; padding:0; flex-wrap:wrap}
+.steps li{display:flex; align-items:center; gap:7px; padding:5px 11px; border:1px solid var(--line); border-radius:999px; font-size:12px; color:var(--muted); background:var(--panel); transition:all .25s}
+.steps .dot{width:7px; height:7px; border-radius:50%; background:#33465F; transition:background .25s}
+.steps li.done{color:#A7F3D0; border-color:rgba(52,211,153,.35)}
+.steps li.done .dot{background:var(--green)}
+.steps li.active{color:#E0F2FE; border-color:rgba(56,189,248,.6); background:rgba(56,189,248,.09)}
+.steps li.active .dot{background:var(--cyan); animation:pulse 1.5s infinite}
+.steps li.paused{color:#FDE68A; border-color:rgba(251,191,36,.6); background:rgba(251,191,36,.10)}
+.steps li.paused .dot{background:var(--amber); animation:pulseAmber 1.5s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(56,189,248,.6)}50%{box-shadow:0 0 0 5px rgba(56,189,248,0)}}
+@keyframes pulseAmber{0%,100%{box-shadow:0 0 0 0 rgba(251,191,36,.6)}50%{box-shadow:0 0 0 5px rgba(251,191,36,0)}}
+
+/* ---------- 主网格 ---------- */
+.grid{display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:14px; padding:14px 22px 16px}
+.panel{background:linear-gradient(180deg, rgba(17,29,48,.92), rgba(11,19,33,.94)); border:1px solid var(--line); border-radius:14px; overflow:hidden; display:flex; flex-direction:column; min-width:0; box-shadow:0 10px 30px rgba(2,8,18,.35)}
+.panel-head{display:flex; justify-content:space-between; align-items:center; gap:10px; padding:9px 14px; border-bottom:1px solid var(--line); font-size:12.5px}
+.ptitle{font-weight:600; color:#CFE0F2; letter-spacing:.3px}
+.pbadge{font-size:11px; color:#9FB4CC; background:#111E33; border:1px solid var(--line); padding:2px 9px; border-radius:999px; font-family:var(--mono); white-space:nowrap}
+.pbadge.ok{color:#86EFAC; border-color:rgba(52,211,153,.35)}
+.pbadge.warn{color:#FCD34D; border-color:rgba(251,191,36,.4)}
+.pbadge.err{color:#FCA5A5; border-color:rgba(248,113,113,.4)}
+
+/* 摄像头画面 */
+.cam-wrap{position:relative; background:#0A1120; padding:8px}
+#camSvg{display:block; width:100%; height:auto; max-height:35vh; border-radius:9px}
+.panel-foot{padding:6px 14px 10px; font-size:11.5px; color:var(--muted)}
+
+/* VLM 面板 */
+.agent-body{padding:12px 14px 14px; display:flex; flex-direction:column; gap:11px; flex:1}
+.ctx{display:grid; grid-template-columns:auto 1fr; gap:5px 12px; margin:0; font-size:12.5px}
+.ctx dt{color:var(--muted); white-space:nowrap}
+.ctx dd{margin:0; color:#D7E5F5; min-width:0}
+.plan{border:1px solid var(--line2); border-radius:11px; padding:11px 12px; background:var(--panel2); min-height:138px; display:flex; flex-direction:column; gap:7px}
+.plan-empty{color:#5D7390; font-size:12.5px; display:flex; align-items:center; gap:8px; height:100%; justify-content:center; text-align:center}
+.plan-task{font-size:13px; font-weight:600; color:#E6F4FF}
+.plan-steps{list-style:none; margin:0; padding:0; display:grid; gap:6px}
+.plan-steps li{font-size:12.5px; color:#D5E3F3; display:flex; gap:8px}
+.plan-steps .k{color:var(--muted); flex:none; width:62px}
+.plan-steps b{color:#7DD3FC; font-family:var(--mono); font-weight:600}
+.plan-reason{font-size:12px; color:#9FB4CC; margin:0; border-top:1px dashed var(--line2); padding-top:7px}
+.plan-warn{font-size:11.5px; color:#FCD34D; background:rgba(251,191,36,.07); border:1px solid rgba(251,191,36,.22); border-radius:8px; padding:6px 9px}
+@keyframes fadeUp{from{opacity:0; transform:translateY(4px)}to{opacity:1; transform:none}}
+.actions{display:flex; gap:8px; flex-wrap:wrap; min-height:34px; align-items:center}
+.chip{display:inline-flex; align-items:center; gap:6px; font-size:12.5px; padding:5px 10px; border-radius:8px; border:1px solid var(--line2); background:#101C30; color:#CFE0F2}
+.chip.ok{color:#86EFAC; border-color:rgba(52,211,153,.35); background:rgba(52,211,153,.07)}
+.chip.warn{color:#FCD34D; border-color:rgba(251,191,36,.4); background:rgba(251,191,36,.07)}
+.chip.err{color:#FCA5A5; border-color:rgba(248,113,113,.4); background:rgba(248,113,113,.07)}
+
+.scen-note{margin-top:auto; padding-top:9px; border-top:1px dashed var(--line2); font-size:12px; color:#9FB4CC; line-height:1.6}
+
+/* 示波器 */
+.scope-grid{display:flex; gap:10px; padding:10px 12px 12px; align-items:stretch}
+#scopeSvg{flex:1; min-width:0; height:174px; background:#08101D; border-radius:9px; border:1px solid #12213A}
+.readout{width:196px; flex:none; border:1px solid var(--line); border-radius:11px; padding:10px 12px; background:var(--panel2); display:flex; flex-direction:column; gap:5px}
+.ro-label{font-size:11.5px; color:var(--muted)}
+.ro-value{font-family:var(--mono); font-size:25px; font-weight:700; color:#E6F4FF; letter-spacing:.4px; line-height:1.25}
+.ro-meta{font-size:11.5px; color:#9FB4CC; font-family:var(--mono); white-space:nowrap}
+.ro-meta span{color:#D5E3F3}
+.verdict{margin-top:auto; font-size:12.5px; font-weight:700; padding:5px 9px; border-radius:8px; text-align:center; background:#111E33; color:var(--muted); border:1px solid var(--line); transition:all .2s}
+.verdict.pass{background:rgba(52,211,153,.12); color:#6EE7B7; border-color:rgba(52,211,153,.42)}
+.verdict.fail{background:rgba(248,113,113,.12); color:#FCA5A5; border-color:rgba(248,113,113,.42)}
+.verdict.warn{background:rgba(251,191,36,.12); color:#FCD34D; border-color:rgba(251,191,36,.42)}
+
+/* 执行记录 */
+.log{list-style:none; margin:0; padding:8px 12px 10px; overflow:auto; max-height:150px; font-family:var(--mono); font-size:11.5px; display:flex; flex-direction:column; gap:5px; scrollbar-width:thin}
+.log li{display:flex; gap:8px; color:#C7D6E8}
+.log time{color:#5E7896; flex:none}
+.log li.ok{color:#86EFAC}
+.log li.warn{color:#FCD34D}
+.log li.err{color:#FCA5A5}
+.log-empty{color:#5D7390; font-family:var(--sans); font-size:12px; padding:12px 2px}
+
+/* SVG 文字 */
+.svg-note{font-family:var(--mono); font-size:10px; fill:#6F87A6; letter-spacing:.3px}
+.svg-silk{font-family:var(--mono); font-size:11px; fill:#8FC9B4; font-weight:600}
+.svg-silk.dim{fill:#5E9C88; font-size:9px; font-weight:400}
+.svg-chip{font-family:var(--mono); font-size:11px; fill:#7FBFA8; letter-spacing:1.5px; font-weight:600}
+.tp-label{font-family:var(--mono); font-size:11px; fill:#CFE3D9; font-weight:600}
+.det-label{font-family:var(--mono); font-size:11px; font-weight:700}
+
+/* 机械臂脉冲环 */
+#tipPulse{opacity:0; transform-box:fill-box; transform-origin:center}
+#tipPulse.on{animation:ring 1s ease-out infinite}
+@keyframes ring{0%{opacity:.85; transform:scale(.5)}100%{opacity:0; transform:scale(2.3)}}
+
+/* 报告浮层 */
+.overlay{position:fixed; inset:0; z-index:50; display:none; align-items:center; justify-content:center; padding:18px; background:rgba(3,8,15,.74); backdrop-filter:blur(3px)}
+.overlay.open{display:flex}
+.report{width:min(580px, 94vw); max-height:88vh; display:flex; flex-direction:column; background:#0D1828; border:1px solid var(--line2); border-radius:16px; box-shadow:0 24px 60px rgba(0,0,0,.55); overflow:hidden}
+.rep-head{padding:14px 18px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; gap:10px}
+.rep-title{font-size:15px; font-weight:700; margin:0; display:flex; align-items:center; gap:8px}
+.rep-body{padding:14px 18px; overflow:auto; display:flex; flex-direction:column; gap:12px}
+.kv{display:grid; grid-template-columns:96px 1fr; gap:6px 12px; margin:0; font-size:12.5px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0; color:#DCE8F6}
+.rep-steps{margin:0; padding:0; list-style:none; display:grid; gap:4px; font-size:12px; font-family:var(--mono); color:#C7D6E8}
+.rep-steps li{padding-left:12px; position:relative}
+.rep-steps li::before{content:""; position:absolute; left:0; top:8px; width:5px; height:5px; border-radius:50%; background:#38BDF8}
+.rep-section{font-size:12px; font-weight:700; color:#CFE0F2; letter-spacing:.3px; margin:2px 0 -4px}
+.rep-verdict{font-size:13px; font-weight:700; padding:8px 11px; border-radius:9px; border:1px solid var(--line)}
+.rep-verdict.pass{background:rgba(52,211,153,.10); color:#6EE7B7; border-color:rgba(52,211,153,.4)}
+.rep-verdict.fail{background:rgba(248,113,113,.10); color:#FCA5A5; border-color:rgba(248,113,113,.4)}
+.rep-verdict.warn{background:rgba(251,191,36,.10); color:#FCD34D; border-color:rgba(251,191,36,.4)}
+.rep-foot{padding:12px 18px; border-top:1px solid var(--line); display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap}
+
+footer{padding:0 22px 18px; font-size:11.5px; color:#6F87A6; line-height:1.7}
+
+@media (max-width: 1020px){
+  .grid{grid-template-columns:1fr}
+  .scope-grid{flex-direction:column}
+  .readout{width:auto}
+  #camSvg{max-height:none}
+  .controls{width:100%; justify-content:space-between}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">PCB</div>
+    <div>
+      <h1>AI 自动化 PCB 测试平台 <span class="tag-sim">概念演示 · 纯前端模拟</span></h1>
+      <p class="sub">机械臂 + 摄像头 + 示波器 + 大模型，完成一次低压电源轨的自动测量</p>
+    </div>
+  </div>
+  <div class="controls">
+    <div class="seg" role="tablist" aria-label="演示脚本">
+      <button class="seg-btn active" data-scen="normal" role="tab" aria-selected="true">正常通过</button>
+      <button class="seg-btn" data-scen="over" role="tab" aria-selected="false">电压超限</button>
+      <button class="seg-btn" data-scen="lowconf" role="tab" aria-selected="false">定位低置信度</button>
+    </div>
+    <button id="btnStart" class="btn primary">开始演示</button>
+  </div>
+</header>
+
+<div class="statusbar">
+  <div id="headline" class="headline">选择演示脚本后点击「开始演示」，观看一次从视觉定位到测试报告的完整闭环。</div>
+  <ol class="steps" id="steps" aria-label="流程阶段">
+    <li data-step="0"><span class="dot"></span>导入资料</li>
+    <li data-step="1"><span class="dot"></span>视觉定位</li>
+    <li data-step="2"><span class="dot"></span>生成计划</li>
+    <li data-step="3"><span class="dot"></span>人工审核</li>
+    <li data-step="4"><span class="dot"></span>执行测量</li>
+    <li data-step="5"><span class="dot"></span>生成报告</li>
+  </ol>
+</div>
+
+<main class="grid">
+
+  <!-- 摄像头画面 -->
+  <section class="panel">
+    <div class="panel-head">
+      <span class="ptitle">摄像头画面 · CAM-01 固定俯视</span>
+      <span class="pbadge" id="camBadge">待机</span>
+    </div>
+    <div class="cam-wrap">
+      <svg id="camSvg" viewBox="0 0 660 430" preserveAspectRatio="xMidYMid meet" aria-label="俯视摄像头画面示意：PCB 板卡、测点与机械臂">
+        <defs>
+          <pattern id="gridPat" width="22" height="22" patternUnits="userSpaceOnUse">
+            <path d="M22 0H0V22" fill="none" stroke="#14213A" stroke-width="1"/>
+          </pattern>
+          <filter id="softGlow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="4" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+
+        <rect width="660" height="430" fill="#0A1120"/>
+        <rect width="660" height="430" fill="url(#gridPat)"/>
+        <!-- 工作台 -->
+        <rect x="40" y="28" width="580" height="374" rx="10" fill="#0C1525" stroke="#1B2A42"/>
+
+        <!-- ROI -->
+        <rect x="92" y="60" width="470" height="330" rx="8" fill="none" stroke="#38BDF8" stroke-width="1.2" stroke-dasharray="7 6" opacity="0.45"/>
+        <text x="96" y="52" class="svg-note">限定工作区域 · ROI（执行器校验范围）</text>
+
+        <!-- PCB -->
+        <g id="pcb">
+          <rect x="80" y="72" width="440" height="300" rx="11" fill="#0F3A2C" stroke="#22705A" stroke-width="1.5"/>
+          <!-- 安装孔 -->
+          <circle cx="98" cy="90" r="6" fill="#0A1120" stroke="#22705A"/>
+          <circle cx="502" cy="90" r="6" fill="#0A1120" stroke="#22705A"/>
+          <circle cx="98" cy="354" r="6" fill="#0A1120" stroke="#22705A"/>
+          <circle cx="502" cy="354" r="6" fill="#0A1120" stroke="#22705A"/>
+          <!-- 走线 -->
+          <g stroke="#1B5B47" stroke-width="1.6" fill="none" stroke-linecap="round">
+            <path d="M185 150 H232"/>
+            <path d="M350 125 V196"/>
+            <path d="M316 228 H368 V246 H410"/>
+            <path d="M160 295 H212 V282"/>
+            <path d="M340 320 V282 H366"/>
+            <path d="M455 235 V206 H404"/>
+            <path d="M108 108 H150 V156 L185 150"/>
+            <path d="M350 140 H420 V150"/>
+          </g>
+          <!-- MCU -->
+          <rect x="230" y="196" width="86" height="64" rx="5" fill="#0A231C" stroke="#2F8A6C"/>
+          <g fill="#2F8A6C">
+            <rect x="238" y="190" width="4" height="8"/><rect x="250" y="190" width="4" height="8"/><rect x="262" y="190" width="4" height="8"/><rect x="274" y="190" width="4" height="8"/><rect x="286" y="190" width="4" height="8"/><rect x="298" y="190" width="4" height="8"/>
+            <rect x="238" y="258" width="4" height="8"/><rect x="250" y="258" width="4" height="8"/><rect x="262" y="258" width="4" height="8"/><rect x="274" y="258" width="4" height="8"/><rect x="286" y="258" width="4" height="8"/><rect x="298" y="258" width="4" height="8"/>
+          </g>
+          <text x="273" y="233" text-anchor="middle" class="svg-chip">MCU</text>
+          <!-- 其他器件 -->
+          <rect x="392" y="286" width="46" height="26" rx="3" fill="#0A231C" stroke="#2F8A6C"/>
+          <text x="415" y="303" text-anchor="middle" class="svg-chip" style="font-size:8px">LDO</text>
+          <circle cx="150" cy="118" r="9" fill="#0A231C" stroke="#2F8A6C"/>
+          <circle cx="150" cy="118" r="4" fill="#164A3A"/>
+          <rect x="438" y="150" width="22" height="12" rx="2" fill="#0A231C" stroke="#2F8A6C"/>
+          <!-- 丝印 -->
+          <text x="96" y="94" class="svg-silk">DEMO-LV-PCB · rev 1.2</text>
+          <text x="96" y="364" class="svg-silk dim">LOW VOLTAGE ONLY · 断电定位 / 低压测量</text>
+          <!-- 测点（JS 生成） -->
+          <g id="tps"></g>
+          <!-- 视觉定位叠加 -->
+          <g id="detect" opacity="0"></g>
+        </g>
+
+        <!-- 扫描线 -->
+        <rect id="scanline" x="80" y="72" width="440" height="3" fill="#38BDF8" opacity="0" filter="url(#softGlow)"/>
+
+        <!-- 机械臂 -->
+        <g id="arm">
+          <circle cx="600" cy="48" r="18" fill="#15243C" stroke="#3B4F6B" stroke-width="2"/>
+          <circle cx="600" cy="48" r="6" fill="#2B4260"/>
+          <line id="armL1" x1="600" y1="48" x2="430" y2="105" stroke="#7C90AB" stroke-width="11" stroke-linecap="round"/>
+          <line id="armL2" x1="430" y1="105" x2="430" y2="105" stroke="#B7C7DA" stroke-width="8" stroke-linecap="round"/>
+          <circle id="armElbow" cx="430" cy="105" r="9" fill="#1B2B45" stroke="#B7C7DA" stroke-width="2"/>
+          <g id="tip">
+            <circle id="tipPulse" cx="430" cy="105" r="12" fill="none" stroke="#38BDF8" stroke-width="2"/>
+            <circle id="tipGlow" cx="430" cy="105" r="15" fill="#38BDF8" opacity="0" filter="url(#softGlow)"/>
+            <circle id="tipBase" cx="430" cy="105" r="7.5" fill="#0A1120" stroke="#38BDF8" stroke-width="2.4"/>
+            <circle id="tipDot" cx="430" cy="105" r="2.6" fill="#38BDF8"/>
+          </g>
+        </g>
+      </svg>
+    </div>
+    <div class="panel-foot">画面为概念示意，非真实相机画面；板卡、测点位置与读数均为示例数据。</div>
+  </section>
+
+  <!-- VLM 面板 -->
+  <section class="panel">
+    <div class="panel-head">
+      <span class="ptitle">VLM Agent · 测试规划</span>
+      <span class="pbadge" id="agentBadge">待机</span>
+    </div>
+    <div class="agent-body">
+      <dl class="ctx">
+        <dt>测试目标</dt><dd id="ctxTask">—</dd>
+        <dt>板卡版本</dt><dd id="ctxBoard">—</dd>
+        <dt>视觉结果</dt><dd id="ctxVision">待采集</dd>
+      </dl>
+      <div class="plan" id="planBox">
+        <div class="plan-empty">等待视觉定位结果与测试目标，生成结构化测试计划…</div>
+      </div>
+      <div class="actions" id="actions"></div>
+      <div class="scen-note" id="scenNote"></div>
+    </div>
+  </section>
+
+  <!-- 示波器 -->
+  <section class="panel">
+    <div class="panel-head">
+      <span class="ptitle">示波器 · 远程采集</span>
+      <span class="pbadge" id="scopeBadge">CH1 未采集</span>
+    </div>
+    <div class="scope-grid">
+      <svg id="scopeSvg" viewBox="0 0 640 220" aria-label="示波器波形示意">
+        <rect width="640" height="220" fill="#08101D"/>
+        <g stroke="#14243C" stroke-width="1">
+          <line x1="20" y1="25" x2="620" y2="25"/><line x1="20" y1="57" x2="620" y2="57"/><line x1="20" y1="89" x2="620" y2="89"/><line x1="20" y1="121" x2="620" y2="121"/><line x1="20" y1="153" x2="620" y2="153"/><line x1="20" y1="185" x2="620" y2="185"/>
+          <line x1="20" y1="25" x2="20" y2="185"/><line x1="95" y1="25" x2="95" y2="185"/><line x1="170" y1="25" x2="170" y2="185"/><line x1="245" y1="25" x2="245" y2="185"/><line x1="320" y1="25" x2="320" y2="185"/><line x1="395" y1="25" x2="395" y2="185"/><line x1="470" y1="25" x2="470" y2="185"/><line x1="545" y1="25" x2="545" y2="185"/><line x1="620" y1="25" x2="620" y2="185"/>
+        </g>
+        <rect id="scopeBand" x="20" y="0" width="600" height="0" fill="rgba(52,211,153,0.13)" stroke="#34D399" stroke-width="1" stroke-dasharray="5 4" opacity="0"/>
+        <path id="scopeWave" d="" fill="none" stroke="#38BDF8" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" opacity="0"/>
+        <text x="26" y="205" class="svg-note">CH1 · 直流耦合 · 1 V/div（0 至 5 V）</text>
+        <text x="620" y="205" text-anchor="end" class="svg-note">t 200 ms/div · 示例波形</text>
+      </svg>
+      <div class="readout">
+        <div class="ro-label">测量值 · 稳态电压</div>
+        <div class="ro-value" id="roValue">— V</div>
+        <div class="ro-meta">预期范围 <span id="roRange">—</span></div>
+        <div class="ro-meta">采集时间 <span id="roTime">—</span></div>
+        <div class="ro-meta">定位置信度 <span id="roConf">—</span></div>
+        <div class="verdict" id="roVerdict">待测量</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 执行记录 -->
+  <section class="panel">
+    <div class="panel-head">
+      <span class="ptitle">执行记录 · 追溯</span>
+      <span class="pbadge" id="logCount">0 条</span>
+    </div>
+    <ul class="log" id="logList"></ul>
+  </section>
+
+</main>
+
+<footer>
+  概念演示说明：本页面为纯前端模拟，用于讲解 README 中的工作闭环，<strong>未连接</strong>真实机械臂、摄像头、示波器与大模型；所有读数、置信度、阈值与波形均为示例。
+  参考逻辑：VLM 提出计划 → 工程师审核 → 执行器校验并调度设备 → 对照阈值记录；涉及上电、接触测点或超出已批准范围的操作须由工程师确认；定位不确定、仪器报错或超限时暂停并提示人工处理。
+</footer>
+
+<!-- 报告浮层 -->
+<div class="overlay" id="reportOverlay" role="dialog" aria-modal="true" aria-labelledby="repTitle">
+  <div class="report">
+    <div class="rep-head">
+      <p class="rep-title" id="repTitle">测试报告</p>
+      <span class="pbadge" id="repBadge">示例</span>
+    </div>
+    <div class="rep-body" id="repBody"></div>
+    <div class="rep-foot">
+      <button class="btn ghost sm" id="btnCloseReport">关闭</button>
+      <button class="btn primary sm" id="btnExport">导出报告（.md）</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var $ = function(id){ return document.getElementById(id); };
+
+  /* ---------------- 测点与场景 ---------------- */
+  var TPS = { TP1:[185,150], TP2:[350,125], TP3:[455,235], TP4:[160,295], TP5:[340,320] };
+
+  var SCEN = {
+    normal: {
+      label:'正常通过', task:'检查 3V3 电源轨稳态电压', board:'DEMO-LV-PCB', rev:'v1.2',
+      tp:'TP1', tpName:'3V3 电源轨', type:'直流电压（稳态）',
+      expect:[3.20, 3.40], expectText:'3.20 – 3.40 V', value:3.312, ripple:0.016, conf:0.96,
+      instr:'示波器 CH1 · 直流耦合 · 1 V/div · 带宽限制 20 MHz',
+      reason:'示例依据：TP1 位于 3V3 电源轨输出电容端，检查稳态电压是否在额定 ±3% 内。',
+      scenarioNote:'正常板卡：定位稳定，测量值在预期范围内。'
+    },
+    over: {
+      label:'电压超限', task:'检查 1V8 电源轨稳态电压', board:'DEMO-LV-PCB', rev:'v1.2',
+      tp:'TP2', tpName:'1V8 电源轨', type:'直流电压（稳态）',
+      expect:[1.764, 1.836], expectText:'1.764 – 1.836 V', value:1.921, ripple:0.012, conf:0.94,
+      instr:'示波器 CH1 · 直流耦合 · 1 V/div · 带宽限制 20 MHz',
+      reason:'示例依据：TP2 位于 1V8 电源轨输出端，检查稳态电压是否在额定 ±2% 内。',
+      scenarioNote:'异常板卡：测量值高于预期上限，执行器应暂停并保留记录。'
+    },
+    lowconf: {
+      label:'定位低置信度', task:'检查 3V3 电源轨稳态电压', board:'DEMO-LV-PCB', rev:'v1.2',
+      tp:'TP1', tpName:'3V3 电源轨', type:'直流电压（稳态）',
+      expect:[3.20, 3.40], expectText:'3.20 – 3.40 V', value:3.305, ripple:0.015, conf:0.41,
+      instr:'示波器 CH1 · 直流耦合 · 1 V/div · 带宽限制 20 MHz',
+      reason:'示例依据：TP1 位于 3V3 电源轨输出电容端，检查稳态电压是否在额定 ±3% 内。',
+      scenarioNote:'异常画面：测点匹配置信度低于阈值 0.80，执行器不应下发运动指令，需人工接管。'
+    }
+  };
+  var CONF_THRESHOLD = 0.80;
+
+  /* ---------------- 状态 ---------------- */
+  var BASE = { x:600, y:48 }, L1 = 255, L2 = 255, HOME = [430,105];
+  var S = { scen:'normal', token:0, t0:0, phase:'idle', tip:{x:HOME[0], y:HOME[1]}, logs:0, report:null };
+
+  /* ---------------- 工具 ---------------- */
+  function nowStr(){
+    var d = new Date(), p = function(n){ return (n<10?'0':'')+n; };
+    return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());
+  }
+  function wait(ms){ return new Promise(function(res){ setTimeout(res, ms); }); }
+  function nextToken(){ S.token++; return S.token; }
+  function alive(tk){ return tk === S.token; }
+
+  function setHeadline(text, tone){
+    var el = $('headline');
+    el.textContent = text;
+    el.className = 'headline' + (tone ? ' tone-'+tone : '');
+  }
+  function setBadge(id, text, tone){
+    var el = $(id);
+    el.textContent = text;
+    el.className = 'pbadge' + (tone ? ' '+tone : '');
+  }
+  var stepEls = Array.prototype.slice.call(document.querySelectorAll('#steps li'));
+  function setStep(active, paused, doneUpTo){
+    stepEls.forEach(function(li, i){
+      li.className = '';
+      if (i <= doneUpTo) li.classList.add('done');
+      if (i === active) li.classList.add(paused ? 'paused' : 'active');
+    });
+  }
+  function addLog(msg, tone){
+    var ul = $('logList');
+    if (S.logs === 0) ul.innerHTML = '';
+    var li = document.createElement('li');
+    if (tone) li.className = tone;
+    var t = ((performance.now() - S.t0)/1000).toFixed(1);
+    var time = document.createElement('time');
+    time.textContent = 'T+'+t+'s';
+    var span = document.createElement('span');
+    span.textContent = msg;
+    li.appendChild(time); li.appendChild(span);
+    ul.appendChild(li);
+    S.logs++;
+    $('logCount').textContent = S.logs + ' 条';
+    ul.scrollTop = ul.scrollHeight;
+  }
+
+  /* ---------------- 摄像头画面 ---------------- */
+  (function renderTps(){
+    var g = $('tps'), NS = 'http://www.w3.org/2000/svg';
+    Object.keys(TPS).forEach(function(id){
+      var p = TPS[id];
+      var gg = document.createElementNS(NS, 'g');
+      var r1 = document.createElementNS(NS, 'circle');
+      r1.setAttribute('cx', p[0]); r1.setAttribute('cy', p[1]); r1.setAttribute('r', '10.5');
+      r1.setAttribute('fill', '#B8872C'); r1.setAttribute('stroke', '#6B4E16'); r1.setAttribute('stroke-width', '1');
+      var r2 = document.createElementNS(NS, 'circle');
+      r2.setAttribute('cx', p[0]); r2.setAttribute('cy', p[1]); r2.setAttribute('r', '5.2');
+      r2.setAttribute('fill', '#F2C24E');
+      var tx = document.createElementNS(NS, 'text');
+      tx.setAttribute('x', p[0]); tx.setAttribute('y', p[1] + 25); tx.setAttribute('text-anchor', 'middle');
+      tx.setAttribute('class', 'tp-label'); tx.textContent = id;
+      gg.appendChild(r1); gg.appendChild(r2); gg.appendChild(tx);
+      g.appendChild(gg);
+    });
+  })();
+
+  function showDetection(sc){
+    var p = TPS[sc.tp], x = p[0], y = p[1], s = 24, low = sc.conf < CONF_THRESHOLD;
+    var col = low ? '#FBBF24' : '#34D399';
+    var g = $('detect');
+    var d = 'M'+(x-s)+' '+(y-s)+' h15 M'+(x-s)+' '+(y-s)+' v15 ' +
+            'M'+(x+s)+' '+(y-s)+' h-15 M'+(x+s)+' '+(y-s)+' v15 ' +
+            'M'+(x-s)+' '+(y+s)+' h15 M'+(x-s)+' '+(y+s)+' v-15 ' +
+            'M'+(x+s)+' '+(y+s)+' h-15 M'+(x+s)+' '+(y+s)+' v-15';
+    var label = sc.tp + ' · 置信度 ' + sc.conf.toFixed(2) + (low ? ' < ' + CONF_THRESHOLD.toFixed(2) : '');
+    var lx = x + s + 10, ly = y - s - 4;
+    if (lx + 190 > 520) lx = x - s - 10 - 176;
+    if (ly < 86) ly = y + s + 18;
+    g.innerHTML = '' +
+      '<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<circle cx="'+x+'" cy="'+y+'" r="'+(low?34:22)+'" fill="none" stroke="'+col+'" stroke-width="1.3" stroke-dasharray="'+(low?'3 4':'5 4')+'" opacity="0.85"/>' +
+      '<rect x="'+(lx-6)+'" y="'+(ly-13)+'" width="176" height="20" rx="6" fill="#0A1120" stroke="'+col+'" stroke-opacity="0.55"/>' +
+      '<text x="'+(lx+2)+'" y="'+(ly+1)+'" class="det-label" fill="'+col+'">'+label+'</text>';
+    g.setAttribute('opacity', '1');
+  }
+  function hideDetection(){ var g = $('detect'); g.innerHTML = ''; g.setAttribute('opacity', '0'); }
+
+  function startScan(tk){
+    var line = $('scanline'), start = performance.now(), dur = 1400;
+    line.setAttribute('opacity', '0.9');
+    function frame(now){
+      if (!alive(tk)) { line.setAttribute('opacity', '0'); return; }
+      var t = Math.min(1, (now - start) / dur);
+      line.setAttribute('y', (72 + t * 296).toFixed(1));
+      if (t < 1) requestAnimationFrame(frame);
+      else line.setAttribute('opacity', '0');
+    }
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------------- 机械臂（平面二连杆 IK） ---------------- */
+  function solveIK(tx, ty){
+    var dx = tx - BASE.x, dy = ty - BASE.y;
+    var d = Math.hypot(dx, dy);
+    d = Math.max(1, Math.min(d, L1 + L2 - 2));
+    var a = (L1*L1 - L2*L2 + d*d) / (2*d);
+    var h = Math.sqrt(Math.max(0, L1*L1 - a*a));
+    var ux = dx/d, uy = dy/d;
+    var mx = BASE.x + a*ux, my = BASE.y + a*uy;
+    // 选择朝下的肘部解，避免跑到画面外
+    var ex = mx + h*uy, ey = my - h*ux;
+    if (ey < 26) { ex = mx - h*uy; ey = my + h*ux; }
+    return { ex:ex, ey:ey };
+  }
+  function setArm(tx, ty){
+    S.tip.x = tx; S.tip.y = ty;
+    var e = solveIK(tx, ty);
+    var l1 = $('armL1'), l2 = $('armL2'), el = $('armElbow');
+    l1.setAttribute('x2', e.ex); l1.setAttribute('y2', e.ey);
+    l2.setAttribute('x1', e.ex); l2.setAttribute('y1', e.ey);
+    l2.setAttribute('x2', tx);   l2.setAttribute('y2', ty);
+    el.setAttribute('cx', e.ex); el.setAttribute('cy', e.ey);
+    ['tipPulse','tipGlow','tipBase','tipDot'].forEach(function(id){
+      $(id).setAttribute('cx', tx); $(id).setAttribute('cy', ty);
+    });
+  }
+  function moveTip(tx, ty, dur, tk){
+    return new Promise(function(res){
+      var fx = S.tip.x, fy = S.tip.y, start = performance.now(), done = false;
+      function finish(ok){
+        if (done) return; done = true;
+        if (ok && alive(tk)) setArm(tx, ty);
+        res(ok && alive(tk));
+      }
+      function frame(now){
+        if (done) return;
+        if (!alive(tk)) { finish(false); return; }
+        var t = Math.min(1, (now - start) / dur);
+        var e = t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
+        setArm(fx + (tx - fx) * e, fy + (ty - fy) * e);
+        if (t < 1) requestAnimationFrame(frame); else finish(true);
+      }
+      requestAnimationFrame(frame);
+      // 兜底：动画帧不可用或被挂起时，按时直接到位，保证流程不中断
+      setTimeout(function(){ finish(true); }, dur + 260);
+    });
+  }
+
+  /* ---------------- 示波器 ---------------- */
+  function vToY(v){ return 185 - v * 32; }
+  function clearScope(){
+    var band = $('scopeBand'), wave = $('scopeWave');
+    band.setAttribute('opacity', '0');
+    wave.setAttribute('opacity', '0');
+    wave.style.transition = 'none';
+    wave.style.strokeDasharray = '';
+    wave.style.strokeDashoffset = '';
+    wave.setAttribute('d', '');
+    $('scopeBadge').textContent = 'CH1 未采集';
+    $('scopeBadge').className = 'pbadge';
+    $('roValue').textContent = '— V';
+    $('roRange').textContent = '—';
+    $('roTime').textContent = '—';
+    $('roConf').textContent = '—';
+    var v = $('roVerdict'); v.textContent = '待测量'; v.className = 'verdict';
+  }
+  function renderScope(sc){
+    var band = $('scopeBand'), wave = $('scopeWave');
+    var yHi = vToY(sc.expect[1]), yLo = vToY(sc.expect[0]);
+    band.setAttribute('y', yHi.toFixed(1));
+    band.setAttribute('height', Math.max(3, yLo - yHi).toFixed(1));
+    band.setAttribute('opacity', '0.95');
+
+    var d = '';
+    for (var x = 20; x <= 620; x += 3){
+      var v = sc.value + sc.ripple * Math.sin(x * 0.07) + sc.ripple * 0.45 * Math.sin(x * 0.19 + 1.2) + sc.ripple * 0.2 * Math.sin(x * 0.41 + 0.4);
+      var y = vToY(Math.max(0, Math.min(5, v)));
+      d += (x === 20 ? 'M' : 'L') + x + ' ' + y.toFixed(2) + ' ';
+    }
+    wave.setAttribute('d', d);
+    wave.style.transition = 'none';
+    wave.style.strokeDasharray = '';
+    wave.style.strokeDashoffset = '';
+    wave.setAttribute('opacity', '1');
+    var len = 620;
+    try { len = wave.getTotalLength(); } catch(e){}
+    wave.style.strokeDasharray = len + ' ' + len;
+    wave.style.strokeDashoffset = len;
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){
+        wave.style.transition = 'stroke-dashoffset 0.95s ease-out';
+        wave.style.strokeDashoffset = '0';
+      });
+    });
+
+    $('scopeBadge').textContent = 'CH1 已采集';
+    $('scopeBadge').className = 'pbadge ok';
+    $('roValue').textContent = sc.value.toFixed(3) + ' V';
+    $('roRange').textContent = sc.expectText;
+    $('roTime').textContent = nowStr();
+    $('roConf').textContent = sc.conf.toFixed(2);
+  }
+  function setVerdict(text, cls){
+    var v = $('roVerdict'); v.textContent = text; v.className = 'verdict' + (cls ? ' '+cls : '');
+  }
+
+  function enableRestart(){
+    $('btnStart').disabled = false;
+    $('btnStart').textContent = '重新开始';
+    document.querySelectorAll('.seg-btn').forEach(function(b){ b.disabled = false; });
+  }
+
+  /* ---------------- 面板渲染 ---------------- */
+  function resetActions(){ $('actions').innerHTML = ''; }
+  function addAction(text, cls, handler){
+    var b = document.createElement('button');
+    b.className = 'btn ' + cls;
+    b.textContent = text;
+    b.addEventListener('click', handler);
+    $('actions').appendChild(b);
+    return b;
+  }
+  function addChip(text, cls){
+    var s = document.createElement('span');
+    s.className = 'chip' + (cls ? ' '+cls : '');
+    s.textContent = text;
+    return s;
+  }
+
+  function renderPlan(sc, tk){
+    var box = $('planBox');
+    box.innerHTML =
+      '<div class="plan-task">计划：'+sc.task+'</div>' +
+      '<ul class="plan-steps">' +
+        '<li style="animation-delay:.05s"><span class="k">测点</span><b>'+sc.tp+'</b> · '+sc.tpName+'</li>' +
+        '<li style="animation-delay:.18s"><span class="k">测量类型</span>'+sc.type+'</li>' +
+        '<li style="animation-delay:.31s"><span class="k">仪器配置</span>'+sc.instr+'</li>' +
+        '<li style="animation-delay:.44s"><span class="k">预期结果</span>'+sc.expectText+'</li>' +
+      '</ul>' +
+      '<p class="plan-reason">'+sc.reason+'</p>' +
+      '<div class="plan-warn">计划需工程师审核；上电、接触测点或超出已批准范围的操作须由工程师确认。</div>';
+    setBadge('agentBadge', '计划待审核', 'warn');
+  }
+
+  /* ---------------- 复位 ---------------- */
+  function resetAll(){
+    nextToken();
+    S.phase = 'idle'; S.logs = 0; S.report = null;
+    var sc = SCEN[S.scen];
+    $('logList').innerHTML = '<li class="log-empty" style="display:block">尚无执行记录；开始演示后，导入、定位、计划、审核、测量与判定会按时间顺序记录在此。</li>';
+    $('logCount').textContent = '0 条';
+    stepEls.forEach(function(li){ li.className = ''; });
+    clearScope();
+    hideDetection();
+    $('scanline').setAttribute('opacity', '0');
+    $('tipGlow').setAttribute('opacity', '0');
+    $('tipPulse').classList.remove('on');
+    setArm(HOME[0], HOME[1]);
+    setBadge('camBadge', '待机', '');
+    setBadge('agentBadge', '待机', '');
+    $('ctxTask').textContent = sc.task;
+    $('ctxBoard').textContent = sc.board + ' · rev ' + sc.rev;
+    $('ctxVision').textContent = '待采集';
+    $('ctxVision').style.color = '';
+    $('scenNote').textContent = '当前演示脚本：' + sc.label + ' —— ' + sc.scenarioNote + '（示例数据，非实机测量）';
+    $('planBox').innerHTML = '<div class="plan-empty">等待视觉定位结果与测试目标，生成结构化测试计划…</div>';
+    resetActions();
+    $('btnStart').disabled = false;
+    $('btnStart').textContent = '开始演示';
+    document.querySelectorAll('.seg-btn').forEach(function(b){ b.disabled = false; });
+    setHeadline('选择演示脚本后点击「开始演示」，观看一次从视觉定位到测试报告的完整闭环。', '');
+    closeReport();
+  }
+
+  /* ---------------- 主流程 ---------------- */
+  async function startDemo(){
+    var tk = nextToken();
+    resetAll();
+    tk = nextToken();
+    S.t0 = performance.now();
+    var sc = SCEN[S.scen];
+    $('btnStart').disabled = true;
+    $('btnStart').textContent = '演示进行中…';
+    document.querySelectorAll('.seg-btn').forEach(function(b){ b.disabled = true; });
+
+    // 步骤 1：固定板卡，导入资料
+    S.phase = 'locating';
+    setStep(0, false, -1);
+    setBadge('camBadge', '采集画面', '');
+    setHeadline('步骤 1/6 · 固定板卡，导入板卡资料、测点坐标与允许的测试范围。', 'cyan');
+    addLog('导入板卡资料 ' + sc.board + ' rev ' + sc.rev + '、测点坐标与允许的测试范围', '');
+    await wait(950); if (!alive(tk)) return;
+
+    // 步骤 2：视觉定位
+    setStep(1, false, 0);
+    setHeadline('步骤 2/6 · 采集画面，识别板卡姿态并匹配事先标注的测点。', 'cyan');
+    startScan(tk);
+    await wait(1450); if (!alive(tk)) return;
+    showDetection(sc);
+    var low = sc.conf < CONF_THRESHOLD;
+    $('ctxVision').textContent = '姿态已识别 · ' + sc.tp + ' 置信度 ' + sc.conf.toFixed(2) + (low ? '（低于阈值 ' + CONF_THRESHOLD.toFixed(2) + '）' : '');
+    $('ctxVision').style.color = low ? '#FCD34D' : '#86EFAC';
+    $('roConf').textContent = sc.conf.toFixed(2);
+    addLog('视觉定位：板卡姿态已识别；' + sc.tp + ' 匹配置信度 ' + sc.conf.toFixed(2) + (low ? '，低于阈值 ' + CONF_THRESHOLD.toFixed(2) : ''), low ? 'warn' : 'ok');
+    await wait(450); if (!alive(tk)) return;
+
+    // 步骤 3：VLM 生成计划
+    setStep(2, false, 1);
+    setBadge('camBadge', '已定位', low ? 'warn' : 'ok');
+    setBadge('agentBadge', '生成中…', '');
+    setHeadline('步骤 3/6 · VLM Agent 根据测试目标与视觉结果，生成结构化测试计划。', 'cyan');
+    renderPlan(sc, tk);
+    await wait(900); if (!alive(tk)) return;
+    addLog('VLM Agent 生成计划：' + sc.task + '（1 个测点，含仪器配置与预期结果）', '');
+    await wait(650); if (!alive(tk)) return;
+
+    // 步骤 4：等待工程师审核
+    setStep(3, false, 2);
+    setBadge('agentBadge', '计划待审核', 'warn');
+    setHeadline('步骤 4/6 · 计划等待工程师审核。批准后，执行器才会调度机械臂接触测点并采集。', '');
+    S.phase = 'awaiting';
+    resetActions();
+    addAction('批准并执行', 'go', function(){ approve(); });
+    addAction('驳回', 'ghost', function(){ reject(); });
+  }
+
+  function reject(){
+    if (S.phase !== 'awaiting') return;
+    nextToken();
+    S.phase = 'rejected';
+    resetActions();
+    $('actions').appendChild(addChip('已驳回 · 计划未执行', 'err'));
+    addLog('工程师驳回计划；未下发任何设备动作', 'warn');
+    setBadge('agentBadge', '已驳回', 'err');
+    setStep(3, true, 2);
+    setHeadline('计划被驳回：不执行任何动作，等待修改测试目标后重新生成。', 'warn');
+    enableRestart();
+  }
+
+  async function approve(){
+    if (S.phase !== 'awaiting') return;
+    var tk = nextToken();
+    var sc = SCEN[S.scen];
+    S.phase = 'approved';
+    resetActions();
+    $('actions').appendChild(addChip('已批准 · 工程师确认接触测点与低压测量', 'ok'));
+    addLog('工程师批准计划（确认：接触测点、低压测量、动作在允许范围内）', 'ok');
+
+    // 步骤 5：执行测量
+    setStep(4, false, 3);
+    setBadge('agentBadge', '已批准', 'ok');
+    setBadge('camBadge', '执行中', '');
+    setHeadline('步骤 5/6 · 执行器审核执行条件，校验工作区域与运动限位，再调度设备。', 'cyan');
+    await wait(750); if (!alive(tk)) return;
+
+    // 执行条件：置信度检查
+    if (sc.conf < CONF_THRESHOLD){
+      S.phase = 'paused_lowconf';
+      setStep(4, true, 3);
+      setBadge('camBadge', '已暂停', 'warn');
+      setVerdict('已暂停 · 定位不确定', 'warn');
+      addLog('执行器暂停：定位置信度 ' + sc.conf.toFixed(2) + ' 低于阈值 ' + CONF_THRESHOLD.toFixed(2) + '，未下发运动指令，等待人工处理', 'warn');
+      setHeadline('已暂停：定位不确定。执行器未下发运动指令，执行记录已保留，等待人工确认测点后接管。', 'warn');
+      resetActions();
+      addAction('人工确认测点并继续', 'warn', function(){ resumeLowConf(); });
+      addAction('终止并生成记录', 'ghost', function(){ finishLowConf(); });
+      return;
+    }
+    proceedMotion(tk, sc);
+  }
+
+  async function proceedMotion(tk, sc){
+    S.phase = 'measuring';
+    addLog('执行器校验通过：目标位于限定工作区域内，运动限位已启用', '');
+    resetActions();
+    $('actions').appendChild(addChip('执行器校验通过 · 移动探针中', ''));
+    await wait(350); if (!alive(tk)) return;
+
+    $('tipGlow').setAttribute('opacity', '0.35');
+    var p = TPS[sc.tp];
+    addLog('机械臂移动探针至 ' + sc.tp + '（' + sc.tpName + '）', '');
+    var ok = await moveTip(p[0], p[1], 1400, tk);
+    if (!ok || !alive(tk)) return;
+    $('tipGlow').setAttribute('opacity', '0.85');
+    $('tipPulse').classList.add('on');
+    addLog('探针接触测点；限流电源供电，触发示波器单次采集', '');
+    $('scopeBadge').textContent = 'CH1 采集中…';
+    await wait(420); if (!alive(tk)) return;
+
+    renderScope(sc);
+    addLog('示波器采集完成：' + sc.value.toFixed(3) + ' V（' + sc.instr + '）', '');
+    await wait(1150); if (!alive(tk)) return;
+
+    var lo = sc.expect[0], hi = sc.expect[1], pass = sc.value >= lo && sc.value <= hi;
+    if (pass){
+      $('tipPulse').classList.remove('on');
+      $('tipGlow').setAttribute('opacity', '0');
+      setVerdict('通过 · 在预期范围内', 'pass');
+      setBadge('camBadge', '测量完成', 'ok');
+      addLog('对照阈值：' + sc.value.toFixed(3) + ' V 在 [' + lo.toFixed(3) + ', ' + hi.toFixed(3) + '] V 内 → 通过', 'ok');
+      await wait(600); if (!alive(tk)) return;
+      await finishPass(tk, sc);
+    } else {
+      S.phase = 'paused_over';
+      $('tipPulse').classList.remove('on');
+      $('tipGlow').setAttribute('opacity', '0.25');
+      setVerdict('超限 · 已暂停', 'fail');
+      setBadge('camBadge', '已暂停', 'warn');
+      setStep(4, true, 3);
+      setHeadline('已暂停：测量超限。' + sc.value.toFixed(3) + ' V 高于上限 ' + hi.toFixed(3) + ' V，执行记录与波形已保留，等待人工处理。', 'warn');
+      addLog('阈值判定：' + sc.value.toFixed(3) + ' V 超出 [' + lo.toFixed(3) + ', ' + hi.toFixed(3) + '] V → 超限', 'err');
+      addLog('执行器暂停并提示人工处理；保留计划、步骤、波形与执行记录', 'warn');
+      addLog('生成测试报告：含计划、步骤、波形、异常与结论', 'warn');
+      S.report = buildReport(sc, 'over');
+      resetActions();
+      enableRestart();
+      addAction('查看测试报告', 'primary', function(){ openReport(S.report); });
+    }
+  }
+
+  async function finishPass(tk, sc){
+    S.phase = 'reporting';
+    setStep(5, false, 4);
+    setBadge('agentBadge', '已完成', 'ok');
+    setHeadline('步骤 6/6 · 汇总计划、执行步骤、波形与测量值，生成测试报告。', 'cyan');
+    await wait(500); if (!alive(tk)) return;
+    addLog('生成测试报告：步骤、波形、测量值、采集时间与结论已保存', 'ok');
+    S.report = buildReport(sc, 'pass');
+    setHeadline('闭环完成：定位 → 计划 → 审核 → 测量 → 判定 → 报告。本次测量通过。', 'ok');
+    setStep(5, false, 5);
+    resetActions();
+    addAction('查看测试报告', 'primary', function(){ openReport(S.report); });
+    enableRestart();
+  }
+
+  function resumeLowConf(){
+    if (S.phase !== 'paused_lowconf') return;
+    var tk = nextToken();
+    var sc = SCEN[S.scen];
+    S.phase = 'approved';
+    addLog('工程师人工确认测点位置并接管，允许继续执行', 'ok');
+    $('ctxVision').textContent = '姿态已识别 · ' + sc.tp + ' 已由工程师人工确认';
+    $('ctxVision').style.color = '#86EFAC';
+    setStep(4, false, 3);
+    setBadge('camBadge', '执行中', '');
+    proceedMotion(tk, sc);
+  }
+
+  function finishLowConf(){
+    if (S.phase !== 'paused_lowconf') return;
+    nextToken();
+    S.phase = 'aborted';
+    var sc = SCEN[S.scen];
+    addLog('工程师终止本次测量；生成记录，结论：未执行（定位不确定）', 'warn');
+    setStep(4, true, 3);
+    setBadge('camBadge', '已暂停', 'warn');
+    setVerdict('未执行 · 定位不确定', 'warn');
+    setHeadline('已终止：未执行测量，保留定位低置信度记录，等待人工复核测点资料。', 'warn');
+    S.report = buildReport(sc, 'lowconf');
+    resetActions();
+    addAction('查看测试报告', 'primary', function(){ openReport(S.report); });
+    enableRestart();
+  }
+
+  /* ---------------- 报告 ---------------- */
+  function buildReport(sc, kind){
+    var lo = sc.expect[0], hi = sc.expect[1];
+    var verdict, tone, steps;
+    if (kind === 'pass'){
+      verdict = '通过：' + sc.value.toFixed(3) + ' V 在预期范围 [' + lo.toFixed(3) + ', ' + hi.toFixed(3) + '] V 内。';
+      tone = 'pass';
+      steps = [
+        '导入板卡资料 ' + sc.board + ' rev ' + sc.rev + '、测点坐标与允许的测试范围',
+        '视觉定位：板卡姿态已识别；' + sc.tp + ' 置信度 ' + sc.conf.toFixed(2),
+        'VLM Agent 生成计划：' + sc.task + '（1 个测点）',
+        '工程师审核：批准（确认接触测点、低压测量、动作范围）',
+        '执行器校验：目标位于限定工作区域内，运动限位启用',
+        '机械臂移动探针至 ' + sc.tp + ' 并接触；示波器单次采集',
+        '阈值对照：' + sc.value.toFixed(3) + ' V ∈ [' + lo.toFixed(3) + ', ' + hi.toFixed(3) + '] V → 通过',
+        '生成测试报告：步骤、波形、测量值与结论已保存'
+      ];
+    } else if (kind === 'over'){
+      verdict = '超限：' + sc.value.toFixed(3) + ' V 高于上限 ' + hi.toFixed(3) + ' V。已暂停，保留执行记录与波形，待人工处理。';
+      tone = 'fail';
+      steps = [
+        '导入板卡资料 ' + sc.board + ' rev ' + sc.rev + '、测点坐标与允许的测试范围',
+        '视觉定位：板卡姿态已识别；' + sc.tp + ' 置信度 ' + sc.conf.toFixed(2),
+        'VLM Agent 生成计划：' + sc.task + '（1 个测点）',
+        '工程师审核：批准（确认接触测点、低压测量、动作范围）',
+        '执行器校验通过；机械臂移动探针至 ' + sc.tp + ' 并接触；示波器单次采集',
+        '阈值对照：' + sc.value.toFixed(3) + ' V 超出 [' + lo.toFixed(3) + ', ' + hi.toFixed(3) + '] V → 超限',
+        '执行器暂停并提示人工处理；保留计划、步骤、波形与执行记录'
+      ];
+    } else {
+      verdict = '未执行：' + sc.tp + ' 定位置信度 ' + sc.conf.toFixed(2) + ' 低于阈值 ' + CONF_THRESHOLD.toFixed(2) + '，执行器未下发运动指令，已暂停待人工复核。';
+      tone = 'warn';
+      steps = [
+        '导入板卡资料 ' + sc.board + ' rev ' + sc.rev + '、测点坐标与允许的测试范围',
+        '视觉定位：板卡姿态已识别；' + sc.tp + ' 置信度 ' + sc.conf.toFixed(2) + '（低于阈值 ' + CONF_THRESHOLD.toFixed(2) + '）',
+        'VLM Agent 生成计划：' + sc.task + '（1 个测点）',
+        '工程师审核：批准',
+        '执行器暂停：定位置信度不足，未下发运动指令',
+        '工程师终止本次测量；保留执行记录'
+      ];
+    }
+    return {
+      kind: kind, tone: tone, sc: sc,
+      title: 'PCB 测试报告（示例）',
+      time: nowStr(),
+      verdict: verdict,
+      valueText: kind === 'lowconf' ? '—（未执行测量）' : sc.value.toFixed(3) + ' V',
+      steps: steps
+    };
+  }
+
+  function openReport(rep){
+    if (!rep) return;
+    $('repTitle').textContent = rep.title;
+    $('repBadge').textContent = '概念演示 · 示例数据';
+    $('repBadge').className = 'pbadge warn';
+    var sc = rep.sc;
+    var html = '' +
+      '<dl class="kv">' +
+        '<dt>任务</dt><dd>' + sc.task + '</dd>' +
+        '<dt>板卡版本</dt><dd>' + sc.board + ' · rev ' + sc.rev + '</dd>' +
+        '<dt>测点标识</dt><dd>' + sc.tp + ' · ' + sc.tpName + '</dd>' +
+        '<dt>测量类型</dt><dd>' + sc.type + '</dd>' +
+        '<dt>预期范围</dt><dd>' + sc.expectText + '</dd>' +
+        '<dt>仪器配置</dt><dd>' + sc.instr + '</dd>' +
+        '<dt>人工批准</dt><dd>已批准（示例）</dd>' +
+        '<dt>测量值</dt><dd>' + rep.valueText + '</dd>' +
+        '<dt>采集时间</dt><dd>' + (rep.kind === 'lowconf' ? '—' : rep.time) + '</dd>' +
+        '<dt>报告时间</dt><dd>' + rep.time + '</dd>' +
+      '</dl>' +
+      '<div class="rep-section">执行步骤</div>' +
+      '<ol class="rep-steps">' + rep.steps.map(function(s){ return '<li>'+s+'</li>'; }).join('') + '</ol>' +
+      '<div class="rep-section">测量波形</div>' +
+      '<p style="margin:0;font-size:12px;color:#9FB4CC">' + (rep.kind === 'lowconf' ? '未执行测量，无波形数据。' : '波形见示波器面板（示例）；报告中保存波形、测量值与采集时间。') + '</p>' +
+      '<div class="rep-section">结论</div>' +
+      '<div class="rep-verdict ' + rep.tone + '">' + rep.verdict + '</div>';
+    $('repBody').innerHTML = html;
+    $('reportOverlay').classList.add('open');
+  }
+  function closeReport(){ $('reportOverlay').classList.remove('open'); }
+
+  function exportReport(){
+    var rep = S.report;
+    if (!rep) return;
+    var sc = rep.sc;
+    var lines = [
+      '# ' + rep.title,
+      '',
+      '- 说明：概念演示的示例报告，数值为模拟数据，非真实测量结果。',
+      '- 生成时间：' + rep.time,
+      '',
+      '## 基本信息',
+      '',
+      '| 项目 | 内容 |',
+      '| --- | --- |',
+      '| 任务 | ' + sc.task + ' |',
+      '| 板卡版本 | ' + sc.board + ' · rev ' + sc.rev + ' |',
+      '| 测点标识 | ' + sc.tp + ' · ' + sc.tpName + ' |',
+      '| 测量类型 | ' + sc.type + ' |',
+      '| 预期范围 | ' + sc.expectText + ' |',
+      '| 仪器配置 | ' + sc.instr + ' |',
+      '| 人工批准状态 | 已批准（示例） |',
+      '| 测量值 | ' + rep.valueText + ' |',
+      '',
+      '## 执行步骤',
+      ''
+    ];
+    rep.steps.forEach(function(s, i){ lines.push((i+1) + '. ' + s); });
+    lines.push('', '## 结论', '', rep.verdict, '');
+    var blob = new Blob([lines.join('\n')], { type:'text/markdown;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'PCB测试报告_' + sc.board + '_' + sc.tp + '_' + rep.kind + '.md';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+
+  /* ---------------- 事件绑定 ---------------- */
+  document.querySelectorAll('.seg-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      if (btn.disabled) return;
+      document.querySelectorAll('.seg-btn').forEach(function(b){ b.classList.remove('active'); b.setAttribute('aria-selected','false'); });
+      btn.classList.add('active'); btn.setAttribute('aria-selected','true');
+      S.scen = btn.getAttribute('data-scen');
+      resetAll();
+    });
+  });
+  $('btnStart').addEventListener('click', function(){
+    if ($('btnStart').disabled) return;
+    startDemo();
+  });
+  $('btnCloseReport').addEventListener('click', closeReport);
+  $('btnExport').addEventListener('click', exportReport);
+  $('reportOverlay').addEventListener('click', function(e){ if (e.target === $('reportOverlay')) closeReport(); });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeReport(); });
+
+  resetAll();
+})();
+</script>
+</body>
+</html>
