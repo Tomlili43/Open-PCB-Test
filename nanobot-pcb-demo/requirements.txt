@@ -1,0 +1,9 @@
+# 可选依赖：只有"把 demo 接进 NanoBot 的 MCP"和"用 PyVISA-sim 真 SCPI 假仪器"时才需要。
+# 核心 demo / Executor / Skill 全部只用 Python 标准库。
+mcp>=1.0
+pyvisa>=1.14
+pyvisa-sim>=0.6
+PyYAML>=6.0
+
+# 阶段二（可选）：CoppeliaSim ZeroMQ Remote API 客户端
+# coppeliasim-zmqremoteapi-client

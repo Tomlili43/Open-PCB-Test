@@ -1,0 +1,28 @@
+{
+  "_note": "把 tools 这一段合并进 ~/.nanobot/config.json，不要覆盖整个文件。绝对路径已按当前工作区填好。",
+  "tools": {
+    "mcpServers": {
+      "pcb-lab": {
+        "command": "python3",
+        "args": ["/Users/whitetree/Code/Python/Open-PCB-Test/nanobot-pcb-demo/pcb_lab/server.py"],
+        "env": {
+          "PCB_DEMO_ROOT": "/Users/whitetree/Code/Python/Open-PCB-Test/nanobot-pcb-demo",
+          "PCB_BACKEND": "mock"
+        },
+        "enabledTools": [
+          "arm_get_state",
+          "executor_status",
+          "vision_locate",
+          "executor_submit_plan",
+          "executor_approve",
+          "arm_move_to",
+          "arm_contact",
+          "arm_power_on",
+          "scope_measure",
+          "report_export"
+        ],
+        "toolTimeout": 120
+      }
+    }
+  }
+}

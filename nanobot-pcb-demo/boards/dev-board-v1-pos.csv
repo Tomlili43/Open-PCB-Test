@@ -1,0 +1,9 @@
+﻿# Ref,Val,Package,PosX,PosY,Rot,Side
+# KiCad "pcb export pos" style position file (mm, board coordinates).
+# Test points are the probe targets; FIDUCIAL rows are optical alignment marks.
+TP1,TP_3V3,TestPoint_Pad_1.5x1.5mm,62.50,38.20,0,top
+TP2,TP_GND,TestPoint_Pad_1.5x1.5mm,58.10,38.20,0,top
+TP3,TP_1V8,TestPoint_Pad_1.5x1.5mm,70.30,44.60,0,top
+TP4,TP_VIN,TestPoint_Pad_1.5x1.5mm,54.00,50.10,0,top
+F1,FIDUCIAL,Fiducial_1mm,50.00,30.00,0,top
+F2,FIDUCIAL,Fiducial_1mm,80.00,60.00,0,top

@@ -1,0 +1,25 @@
+{
+  "board_id": "dev-board-v1",
+  "revision": "v1.0",
+  "description": "阶段一演示用低压开发板（虚构板卡，仅用于软件链路验证，不代表任何真实硬件）",
+  "fixture": {
+    "origin_x_mm": 50.0,
+    "origin_y_mm": 30.0,
+    "rotation_deg": 0.0,
+    "note": "固定夹具 + 定位标记，坐标保持稳定"
+  },
+  "fiducials": ["F1", "F2"],
+  "position_file": "dev-board-v1-pos.csv",
+  "work_envelope": {
+    "x_mm": [40.0, 90.0],
+    "y_mm": [25.0, 70.0],
+    "z_mm": [0.0, 12.0],
+    "max_speed_mm_s": 20.0,
+    "max_contact_force_n": 1.5
+  },
+  "initial_state": "power_off",
+  "confirmation_required": ["power_on", "contact", "out_of_envelope"],
+  "pause_on": ["vision_low_confidence", "instrument_error", "out_of_threshold"],
+  "vision_confidence_min": 0.85,
+  "measurement_timeout_s": 10.0
+}

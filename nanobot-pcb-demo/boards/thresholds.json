@@ -1,0 +1,43 @@
+{
+  "_note": "预期范围来自板卡资料与 BOM 公差；阶段一用固定阈值，后续可由 ngspice / SPICE 或 BOM 公差自动生成。",
+  "TP_3V3": {
+    "net": "3V3",
+    "meas_type": "dc_voltage",
+    "expected": 3.3,
+    "min": 3.135,
+    "max": 3.465,
+    "unit": "V",
+    "source": "3V3 LDO 稳态输出，±5% 公差",
+    "channel": "CH1"
+  },
+  "TP_1V8": {
+    "net": "1V8",
+    "meas_type": "dc_voltage",
+    "expected": 1.8,
+    "min": 1.71,
+    "max": 1.89,
+    "unit": "V",
+    "source": "1V8 LDO 稳态输出，±5% 公差",
+    "channel": "CH1"
+  },
+  "TP_VIN": {
+    "net": "VIN",
+    "meas_type": "dc_voltage",
+    "expected": 5.0,
+    "min": 4.75,
+    "max": 5.25,
+    "unit": "V",
+    "source": "限流电源输入，±5% 公差",
+    "channel": "CH2"
+  },
+  "TP_GND": {
+    "net": "GND",
+    "meas_type": "dc_voltage",
+    "expected": 0.0,
+    "min": -0.05,
+    "max": 0.05,
+    "unit": "V",
+    "source": "参考地",
+    "channel": "CH1"
+  }
+}

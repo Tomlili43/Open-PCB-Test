@@ -1,0 +1,11 @@
+[project]
+name = "nanobot-pcb-demo"
+version = "0.1.0"
+description = "Add your description here"
+requires-python = ">=3.13"
+dependencies = [
+    "mcp>=1.0",
+    "pyvisa>=1.14",
+    "pyvisa-sim>=0.6",
+    "pyyaml>=6.0",
+]

@@ -1,0 +1,54 @@
+# PyVISA-sim virtual oscilloscope (OPTIONAL path).
+# Only used when `pip install pyvisa pyvisa-sim pyyaml` is available.
+# With `ResourceManager('mock_scope.yaml@sim')` the exact same SCPI code as a
+# real VISA oscilloscope can be exercised without hardware.
+# Reference format: https://pyvisa.readthedocs.io/projects/pyvisa-sim/en/latest/
+spec: "1.1"
+devices:
+  mock_scope:
+    eom:
+      TCPIP INSTR:
+        q: "\n"
+        r: "\n"
+    dialogues:
+      - q: "*IDN?"
+        r: "OPEN-PCB-TEST,MOCK-SCOPE,0001,1.0"
+      - q: "*RST"
+        r: "OK"
+    error:
+      q: ":SYST:ERR?"
+      r: "0,No error"
+    properties:
+      channel:
+        default: "CH1"
+        getter:
+          q: ":CHAN?"
+          r: "{:s}"
+        setter:
+          q: ":CHAN {:s}"
+        specs:
+          type: str
+          valid: ["CH1", "CH2"]
+      voltage:
+        default: 3.31
+        getter:
+          q: ":MEAS:VOLT?"
+          r: "{:.3f}"
+        specs:
+          type: float
+          min: -10.0
+          max: 10.0
+      timebase:
+        default: 0.001
+        getter:
+          q: ":TIM?"
+          r: "{:.6f}"
+        setter:
+          q: ":TIM {:.6f}"
+        specs:
+          type: float
+          min: 0.000001
+          max: 1.0
+resources:
+  TCPIP::192.168.0.99::INSTR:
+    device: mock_scope

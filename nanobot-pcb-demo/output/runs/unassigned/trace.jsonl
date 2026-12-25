@@ -1,0 +1,4 @@
+{"seq": 0, "ts": "2026-12-25T08:32:35+00:00", "event": "vision_locate", "payload": {"confidence": 0.42, "board_id": "dev-board-v1"}}
+{"seq": 1, "ts": "2026-12-25T08:32:35+00:00", "event": "paused", "payload": {"ok": false, "paused": true, "code": "vision_low_confidence", "reason": "视觉定位置信度 0.42 低于阈值 0.85", "hint": "暂停并检查板卡姿态、光照与定位标记", "detail": {"confidence": 0.42}}}
+{"seq": 0, "ts": "2026-12-25T10:43:02+00:00", "event": "vision_locate", "payload": {"confidence": 0.42, "board_id": "dev-board-v1"}}
+{"seq": 1, "ts": "2026-12-25T10:43:02+00:00", "event": "paused", "payload": {"ok": false, "paused": true, "code": "vision_low_confidence", "reason": "视觉定位置信度 0.42 低于阈值 0.85", "hint": "暂停并检查板卡姿态、光照与定位标记", "detail": {"confidence": 0.42}}}
